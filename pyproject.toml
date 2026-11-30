@@ -12,7 +12,7 @@ dev = [
     "homeassistant==2026.10.4",
     "pre-commit==4.7.0",
     "pytest-homeassistant-custom-component==0.13.375",
-    "tplink-deco-api==2.1.1",
+    "tplink-deco-api==2.2.0",
 ]
 lint = [
     "ruff==0.17.6",

@@ -1202,7 +1202,7 @@ dev = [
     { name = "homeassistant", specifier = "==2026.10.4" },
     { name = "pre-commit", specifier = "==4.7.0" },
     { name = "pytest-homeassistant-custom-component", specifier = "==0.13.375" },
-    { name = "tplink-deco-api", specifier = "==2.1.1" },
+    { name = "tplink-deco-api", specifier = "==2.2.0" },
 ]
 lint = [
     { name = "mypy", specifier = "==2.4.1" },
@@ -3086,14 +3086,14 @@ wheels = [
 
 [[package]]
 name = "tplink-deco-api"
-version = "2.1.1"
+version = "2.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "cryptography" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/1d/a4/fc159277a25de32164f17cb6c1ad501279abcdbadafadd3995f0232de205/tplink_deco_api-2.1.1.tar.gz", hash = "sha256:83f33bc58af8cd62531f1b690a6e1e05d1f2ae7b42c4fb0673099a10940d200e", size = 129325, upload-time = "2026-11-08T23:52:49.803Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/5c/d6/515fe4afa841805628404050a1aaea061b3f66c0492482ab62c8091e8d27/tplink_deco_api-2.2.0.tar.gz", hash = "sha256:ef22e58bb96c0b8fd8f0179137f113192e79d39db9c468193d6c90150fe3e251", size = 140209, upload-time = "2026-11-21T18:47:50.959Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/97/6a/d428cddf082fbdcf7d1ec61c94715d5be0464c17b595d586b671e779882a/tplink_deco_api-2.1.1-py3-none-any.whl", hash = "sha256:f37bc809e01ae614b47615d935c0615cbc1ed4dfcca2c6c70f8adf71a5f95e5a", size = 34564, upload-time = "2026-11-08T23:52:48.723Z" },
+    { url = "https://files.pythonhosted.org/packages/ce/f3/39637cea9a1346355e876bd72fc490bad841bd3dc4be39d8bd82d3faf4d5/tplink_deco_api-2.2.0-py3-none-any.whl", hash = "sha256:1f2956c9c2fe398522774886651c5c776a87dc79d7d8cc9e1fcd746cc1ae58e2", size = 44549, upload-time = "2026-11-21T18:47:49.96Z" },
 ]
 
 [[package]]
