@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.12.1](https://github.com/roquerodrigo/ha-tplink-deco/compare/v1.12.0...v1.12.1) (2026-11-30)
+
+### Improvements
+
+- Updated the tplink-deco-api requirement to version 2.2.0, the release the integration is tested against; nothing the integration exposes changes. ([#162](https://github.com/roquerodrigo/ha-tplink-deco/pull/162))
+
 ## [1.12.0](https://github.com/roquerodrigo/ha-tplink-deco/compare/v1.11.0...v1.12.0) (2026-11-25)
 
 The dashboard card now uses Home Assistant's native components, matching built-in cards and themes.
