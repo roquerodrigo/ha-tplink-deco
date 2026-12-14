@@ -15,7 +15,7 @@ dev = [
     "tplink-deco-api==2.2.0",
 ]
 lint = [
-    "ruff==0.17.6",
+    "ruff==0.17.7",
     "mypy==2.4.1",
 ]
 
