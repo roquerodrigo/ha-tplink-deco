@@ -55,11 +55,13 @@ uv run pytest                                 # coverage flags come from pyproje
 The SDK installs as `tplink_deco_api` in the venv (renamed from `tplink_deco`
 to avoid colliding with this component's namespace).
 
-The SDK version is pinned in **two places that don't auto-sync**:
+The SDK version is pinned in **two places**:
 `manifest.json`'s `requirements` (what HA actually installs at runtime) and
 the `tplink-deco-api` entry in `pyproject.toml`'s dev group (what tests run
-against). Dependabot only bumps the `pyproject.toml`/`uv.lock` pin — bumping
-the SDK requires manually updating `manifest.json` too.
+against). Dependabot only bumps the `pyproject.toml`/`uv.lock` pin; on
+Dependabot's own pull requests the `manifest-requirements.yml` workflow then
+pushes a commit carrying the new pin over to `manifest.json`. Bumping the SDK
+by hand requires updating `manifest.json` too.
 `tests/test_manifest.py` enforces the parity (and the `hacs.json` floor), so
 CI fails whenever the two pins drift.
 
