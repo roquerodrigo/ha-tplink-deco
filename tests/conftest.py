@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
 import pytest
@@ -9,6 +10,22 @@ import pytest
 from custom_components.tplink_deco.api import TpLinkDecoSnapshot
 
 from .factories import make_client, make_node, make_performance
+
+if TYPE_CHECKING:
+    from collections.abc import Generator
+
+
+@pytest.fixture(autouse=True)
+def fail_on_deprecated_usage(caplog: pytest.LogCaptureFixture) -> Generator:
+    """Fail the test when Home Assistant reports a deprecated use by the integration."""
+    yield
+    reports = [
+        record.getMessage()
+        for phase in ("setup", "call")
+        for record in caplog.get_records(phase)
+        if record.name == "homeassistant.helpers.frame"
+    ]
+    assert not reports
 
 
 @pytest.fixture
