@@ -45,7 +45,7 @@ class TpLinkDecoNodeRegistration:
             )
             if client_device is not None:
                 registry.async_remove_device(client_device.id)
-            registry.async_get_or_create(
+            registry.async_get_or_create_from_info(
                 config_entry_id=self._entry.entry_id,
-                **build_deco_device_info(node, node.mac),
+                device_info=build_deco_device_info(node, node.mac),
             )
