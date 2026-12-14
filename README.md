@@ -29,7 +29,7 @@ Deco's web admin page, so nothing goes through TP-Link's cloud.
 
 ## Requirements
 
-- Home Assistant 2026.10.4 or newer.
+- Home Assistant 2026.12.2 or newer.
 - A TP-Link Deco mesh network that Home Assistant can reach.
 - The IP address of the main Deco and the user name and password of its web
   admin page.
@@ -91,6 +91,10 @@ change the password on the Deco, Home Assistant asks you for the new one.
 | Interface       | Sensor         | Main, IoT or Multi-Link Operation network   |
 | IP Address      | Sensor         | Diagnostic                                  |
 | MAC Address     | Sensor         | Diagnostic                                  |
+
+The device tracker is disabled by default, as Home Assistant does for every
+router-based tracker. Enable it on the devices whose presence you want to
+follow.
 
 ### Each Deco
 

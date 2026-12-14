@@ -7,7 +7,7 @@ from unittest.mock import MagicMock
 
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.tplink_deco.api import TpLinkDecoSnapshot
 from custom_components.tplink_deco.const import DOMAIN, MANUFACTURER
@@ -63,11 +63,10 @@ async def test_client_device_info_links_to_master(hass: HomeAssistant) -> None:
     device = _client_device_in_hass(hass, snapshot, client, entry)
 
     info = device.device_info
-    assert info["identifiers"] == {(DOMAIN, client.mac)}
-    assert info["parent_device_id"] == master_device.id
-    assert "connections" not in info
-    assert "via_device_id" not in info
-    assert info["name"] == "Phone"
+    assert isinstance(info, dr.ChildDeviceInfo)
+    assert info.identifiers == {(DOMAIN, client.mac)}
+    assert info.parent_device_id == master_device.id
+    assert info.name == "Phone"
 
 
 async def test_client_device_info_keeps_parent_after_master_change(
@@ -100,7 +99,9 @@ async def test_client_device_info_keeps_parent_after_master_change(
     )
     device = _client_device_in_hass(hass, snapshot, client, entry)
 
-    assert device.device_info["parent_device_id"] == former_master_device.id
+    info = device.device_info
+    assert isinstance(info, dr.ChildDeviceInfo)
+    assert info.parent_device_id == former_master_device.id
 
 
 async def test_client_device_info_shares_the_device_of_a_node_with_its_mac(
@@ -118,7 +119,7 @@ async def test_client_device_info_shares_the_device_of_a_node_with_its_mac(
     snapshot = TpLinkDecoSnapshot(clients=[client], nodes=[master], performance=None)
     device = _client_device_in_hass(hass, snapshot, client, entry)
 
-    assert "parent_device_id" not in device.device_info
+    assert isinstance(device.device_info, dr.DeviceInfo)
 
 
 async def test_client_device_info_without_master_node(hass: HomeAssistant) -> None:
@@ -128,7 +129,7 @@ async def test_client_device_info_without_master_node(hass: HomeAssistant) -> No
     client = make_client()
     snapshot = TpLinkDecoSnapshot(clients=[client], nodes=[], performance=None)
     device = _client_device_in_hass(hass, snapshot, client, entry)
-    assert "parent_device_id" not in device.device_info
+    assert isinstance(device.device_info, dr.DeviceInfo)
 
 
 async def test_client_device_info_without_registered_master(
@@ -141,7 +142,7 @@ async def test_client_device_info_without_registered_master(
     master = make_node(role="master")
     snapshot = TpLinkDecoSnapshot(clients=[client], nodes=[master], performance=None)
     device = _client_device_in_hass(hass, snapshot, client, entry)
-    assert "parent_device_id" not in device.device_info
+    assert isinstance(device.device_info, dr.DeviceInfo)
 
 
 async def test_client_device_info_without_snapshot(hass: HomeAssistant) -> None:
@@ -149,7 +150,7 @@ async def test_client_device_info_without_snapshot(hass: HomeAssistant) -> None:
     client = make_client()
     device = TpLinkDecoClientDevice(_coordinator(None), client)
     device.hass = hass
-    assert "parent_device_id" not in device.device_info
+    assert isinstance(device.device_info, dr.DeviceInfo)
 
 
 def test_client_available_when_present() -> None:
@@ -182,15 +183,16 @@ def test_deco_device_info_excludes_station_bssids() -> None:
     device = TpLinkDecoDecoDevice(_coordinator(snapshot), node)
 
     info = device.device_info
-    macs = {mac for kind, mac in info["connections"] if kind == CONNECTION_NETWORK_MAC}
+    assert info is not None
+    macs = {mac for kind, mac in info.connections if kind == CONNECTION_NETWORK_MAC}
     assert macs == {
         "AA:BB:CC:00:00:01",
         "AA:BB:CC:00:00:02",
         "AA:BB:CC:00:00:03",
     }
-    assert info["manufacturer"] == MANUFACTURER
-    assert info["model"] == node.device_model
-    assert info["sw_version"] == node.software_ver
+    assert info.manufacturer == MANUFACTURER
+    assert info.model == node.device_model
+    assert info.sw_version == node.software_ver
 
 
 def test_deco_device_uses_custom_nickname_when_present() -> None:
@@ -198,7 +200,9 @@ def test_deco_device_uses_custom_nickname_when_present() -> None:
     node = make_node(nickname="Default", custom_nickname="Office")
     snapshot = TpLinkDecoSnapshot(clients=[], nodes=[node], performance=None)
     device = TpLinkDecoDecoDevice(_coordinator(snapshot), node)
-    assert device.device_info["name"] == "Office"
+    info = device.device_info
+    assert info is not None
+    assert info.name == "Office"
 
 
 def test_deco_unavailable_when_node_missing() -> None:

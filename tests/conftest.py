@@ -11,13 +11,6 @@ from custom_components.tplink_deco.api import TpLinkDecoSnapshot
 from .factories import make_client, make_node, make_performance
 
 
-@pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(
-    enable_custom_integrations: None,
-) -> None:
-    """Enable custom integrations for every test."""
-
-
 @pytest.fixture
 def snapshot() -> TpLinkDecoSnapshot:
     """Return a snapshot with one client and one master node."""

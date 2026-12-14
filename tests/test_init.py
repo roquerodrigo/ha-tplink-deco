@@ -19,7 +19,7 @@ from homeassistant.const import (
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC
-from pytest_homeassistant_custom_component.common import (
+from pytest_homeassistant.common import (
     MockConfigEntry,
     mock_device_registry,
 )
@@ -105,6 +105,15 @@ async def test_remove_allowed_for_device_without_deco_identifier() -> None:
     )
 
     assert await _can_remove(snapshot, {("other", "node-1")}) is True
+
+
+def _refused_entities(caplog: pytest.LogCaptureFixture) -> list[str]:
+    """Return the entities Home Assistant refused to add, apart from disabled ones."""
+    return [
+        message
+        for message in caplog.messages
+        if "Not adding entity" in message and "because it's disabled" not in message
+    ]
 
 
 def _setup_entry() -> MockConfigEntry:
@@ -196,7 +205,7 @@ async def test_setup_registers_nodes_before_client_devices(
         assert node is not None
         assert client is not None
         assert client.parent_device_id == node.id
-        assert "Not adding entity" not in caplog.text
+        assert not _refused_entities(caplog)
 
         assert await hass.config_entries.async_unload(entry.entry_id)
         await hass.async_block_till_done()
@@ -295,7 +304,7 @@ async def test_setup_converts_existing_client_device_in_place(
         tracker_after = entities.async_get(tracker.entity_id)
         assert tracker_after is not None
         assert tracker_after.device_id == client.id
-        assert "Not adding entity" not in caplog.text
+        assert not _refused_entities(caplog)
 
         assert await hass.config_entries.async_unload(entry.entry_id)
         await hass.async_block_till_done()
@@ -325,6 +334,7 @@ async def test_setup_keeps_offline_child_clients_after_reload(
                 er.async_get(hass), entry.entry_id
             )
             if registered.unique_id.startswith(snapshot.clients[0].mac)
+            and registered.disabled_by is None
         }
         assert client_entity_ids
 
@@ -334,7 +344,7 @@ async def test_setup_keeps_offline_child_clients_after_reload(
 
         states = [hass.states.get(entity_id) for entity_id in client_entity_ids]
         assert all(state and not state.attributes.get("restored") for state in states)
-        assert "Not adding entity" not in caplog.text
+        assert not _refused_entities(caplog)
 
         assert await hass.config_entries.async_unload(entry.entry_id)
         await hass.async_block_till_done()
@@ -433,7 +443,7 @@ async def test_client_absent_at_startup_is_converted_when_it_returns(
         assert converted is not None
         assert converted.id == client.id
         assert converted.parent_device_id == node.id
-        assert "Not adding entity" not in caplog.text
+        assert not _refused_entities(caplog)
 
         assert await hass.config_entries.async_unload(entry.entry_id)
         await hass.async_block_till_done()

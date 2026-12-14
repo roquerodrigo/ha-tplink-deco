@@ -66,7 +66,7 @@ updates:
     ignore:
       # Home Assistant and its test harness are bumped together by hand: the
       # pin tracks the ``homeassistant`` key in hacs.json, and each
-      # pytest-homeassistant-custom-component release pins one exact Home
-      # Assistant along with pytest, pytest-asyncio and pytest-cov.
+      # pytest-homeassistant release pins one exact Home Assistant along with
+      # pytest and pytest-asyncio.
       - dependency-name: "homeassistant"
-      - dependency-name: "pytest-homeassistant-custom-component"
+      - dependency-name: "pytest-homeassistant"
