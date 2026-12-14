@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.12.2](https://github.com/roquerodrigo/ha-tplink-deco/compare/v1.12.1...v1.12.2) (2026-12-14)
+
+The integration now requires Home Assistant 2026.12.2, creates new client device trackers disabled by default, and no longer logs a deprecation warning at startup.
+
+### Breaking changes
+
+- The minimum supported Home Assistant version is now 2026.12.2; update Home Assistant before upgrading the integration. ([#168](https://github.com/roquerodrigo/ha-tplink-deco/pull/168))
+
+### Improvements
+
+- Device trackers for newly seen clients are now created disabled, following Home Assistant 2026.12 behavior for router trackers; enable them on the devices you want to follow. Existing trackers keep their state. ([#168](https://github.com/roquerodrigo/ha-tplink-deco/pull/168))
+
+### Bug fixes
+
+- Home Assistant no longer logs a deprecation warning about device info on every start when the mesh nodes are registered. ([#168](https://github.com/roquerodrigo/ha-tplink-deco/pull/168))
+
 ## [1.12.1](https://github.com/roquerodrigo/ha-tplink-deco/compare/v1.12.0...v1.12.1) (2026-11-30)
 
 ### Improvements
