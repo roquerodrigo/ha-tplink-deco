@@ -2,14 +2,9 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from homeassistant.components.device_tracker import ScannerEntity, SourceType
 
 from custom_components.tplink_deco.device import TpLinkDecoClientDevice
-
-if TYPE_CHECKING:
-    from homeassistant.helpers.device_registry import ChildDeviceInfo, DeviceInfo
 
 
 class TpLinkDecoClientTracker(TpLinkDecoClientDevice, ScannerEntity):
@@ -48,16 +43,3 @@ class TpLinkDecoClientTracker(TpLinkDecoClientDevice, ScannerEntity):
     def mac_address(self) -> str:
         """Return the client MAC address."""
         return self._client_mac
-
-    @property  # type: ignore[misc]
-    def device_info(self) -> ChildDeviceInfo | DeviceInfo | None:  # type: ignore[override]
-        """
-        Return the parent's identifier-based device info.
-
-        Override of ScannerEntity's @final device_info — intentional to keep
-        the tracker entity attached to the same client device created by the
-        sensor/binary_sensor entities, instead of ScannerEntity's default
-        MAC-based device matching.
-        """
-        prop = TpLinkDecoClientDevice.__dict__["device_info"]
-        return prop.fget(self)

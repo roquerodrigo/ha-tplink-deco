@@ -8,7 +8,7 @@ from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL, UrlManager
 from homeassistant.components.lovelace import LOVELACE_DATA
 from homeassistant.loader import async_get_integration
 from homeassistant.setup import async_setup_component
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.tplink_deco import async_remove_entry
 from custom_components.tplink_deco.card_registration import TpLinkDecoCardRegistration
@@ -80,7 +80,9 @@ async def test_register_keeps_unrelated_resources(hass: HomeAssistant) -> None:
 async def test_yaml_mode_falls_back_to_extra_module(hass: HomeAssistant) -> None:
     """YAML-mode resources fall back to add_extra_js_url."""
     hass.data.setdefault(DATA_EXTRA_MODULE_URL, UrlManager(lambda *_: None, []))
-    assert await async_setup_component(hass, "lovelace", {"lovelace": {"mode": "yaml"}})
+    assert await async_setup_component(
+        hass, "lovelace", {"lovelace": {"resource_mode": "yaml"}}
+    )
 
     await _register(hass, "1.2.3")
     await TpLinkDecoCardRegistration(hass, "1.2.3").async_register()
