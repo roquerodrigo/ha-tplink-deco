@@ -15,9 +15,13 @@ from homeassistant.const import (
 )
 from homeassistant.loader import async_get_loaded_integration
 
-from .api import TpLinkDecoApiClient
+from .api import TpLinkDecoApiClient, TpLinkDecoAppApiClient
+from .app_coordinator import TpLinkDecoAppDataUpdateCoordinator
 from .card_registration import TpLinkDecoCardRegistration
 from .const import (
+    CONF_APP_EMAIL,
+    CONF_APP_PASSWORD,
+    DEFAULT_APP_SCAN_INTERVAL_SECONDS,
     DEFAULT_SCAN_INTERVAL_SECONDS,
     DEFAULT_TIMEOUT_SECONDS,
     DOMAIN,
@@ -70,9 +74,13 @@ async def async_setup_entry(
         ),
         integration=integration,
         coordinator=coordinator,
+        app_coordinator=_build_app_coordinator(hass, entry),
     )
 
     await coordinator.async_config_entry_first_refresh()
+    app_coordinator = entry.runtime_data.app_coordinator
+    if app_coordinator is not None:
+        await app_coordinator.async_refresh()
 
     TpLinkDecoNodeRegistration(hass, entry).register(coordinator.data.nodes)
     device_registry_sync = TpLinkDecoDeviceRegistrySync(hass, entry)
@@ -89,6 +97,29 @@ async def async_setup_entry(
     )
 
     return True
+
+
+def _build_app_coordinator(
+    hass: HomeAssistant,
+    entry: TpLinkDecoConfigEntry,
+) -> TpLinkDecoAppDataUpdateCoordinator | None:
+    """Create the app-protocol coordinator when the entry has a TP-Link ID."""
+    email = entry.data.get(CONF_APP_EMAIL)
+    password = entry.data.get(CONF_APP_PASSWORD)
+    if not email or not password:
+        return None
+    client = TpLinkDecoAppApiClient(
+        host=entry.data[CONF_HOST],
+        email=email,
+        password=password,
+        timeout=float(entry.data.get(CONF_TIMEOUT, DEFAULT_TIMEOUT_SECONDS)),
+    )
+    return TpLinkDecoAppDataUpdateCoordinator(
+        hass,
+        config_entry=entry,
+        client=client,
+        update_interval=timedelta(seconds=DEFAULT_APP_SCAN_INTERVAL_SECONDS),
+    )
 
 
 async def async_migrate_entry(

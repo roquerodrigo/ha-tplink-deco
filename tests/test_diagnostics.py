@@ -31,7 +31,23 @@ async def test_password_is_redacted() -> None:
     assert result["entry"]["options"] == {}
 
 
-def test_to_redact_only_targets_password() -> None:
-    """TO_REDACT is a frozenset and limited to the password key."""
+def test_to_redact_only_targets_credentials() -> None:
+    """TO_REDACT is a frozenset limited to the router password and the TP-Link ID."""
     assert isinstance(TO_REDACT, frozenset)
-    assert frozenset({CONF_PASSWORD}) == TO_REDACT
+    assert frozenset({CONF_PASSWORD, "app_email", "app_password"}) == TO_REDACT
+
+
+async def test_tplink_id_is_redacted() -> None:
+    """The TP-Link ID e-mail and password never reach the diagnostics."""
+    entry = MagicMock()
+    entry.data = {
+        CONF_HOST: "192.168.0.1",
+        CONF_USERNAME: "admin",
+        CONF_PASSWORD: "secret",
+        "app_email": "owner@example.com",
+        "app_password": "tplink",
+    }
+    entry.options = {}
+    result = await async_get_config_entry_diagnostics(MagicMock(), entry)
+    assert result["entry"]["data"]["app_email"] == REDACTED
+    assert result["entry"]["data"]["app_password"] == REDACTED

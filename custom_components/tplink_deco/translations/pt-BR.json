@@ -63,11 +63,14 @@
                     "username": "Usuário",
                     "password": "Senha",
                     "scan_interval": "Intervalo de atualização",
-                    "timeout": "Tempo limite da requisição"
+                    "timeout": "Tempo limite da requisição",
+                    "app_email": "E-mail do TP-Link ID (opcional)",
+                    "app_password": "Senha do TP-Link ID"
                 },
                 "data_description": {
                     "scan_interval": "Com que frequência o Home Assistant consulta o roteador, em segundos. Redes maiores demoram mais para responder, portanto aumente este valor se as atualizações se sobrepuserem.",
-                    "timeout": "Quanto tempo, em segundos, aguardar cada resposta do roteador antes de desistir. Aumente em redes com muitos clientes conectados."
+                    "timeout": "Quanto tempo, em segundos, aguardar cada resposta do roteador antes de desistir. Aumente em redes com muitos clientes conectados.",
+                    "app_email": "O TP-Link ID dono da rede mesh, o mesmo do app Deco. Libera as configurações que o roteador só oferece ao app: LEDs, modo eco, agenda do Wi-Fi, otimização de canais, atualizações de firmware, QoS, HomeShield e mais. Deixe em branco para usar só a API web."
                 }
             },
             "reauth_confirm": {
@@ -78,11 +81,14 @@
                     "username": "Usuário",
                     "password": "Senha",
                     "scan_interval": "Intervalo de atualização",
-                    "timeout": "Tempo limite da requisição"
+                    "timeout": "Tempo limite da requisição",
+                    "app_email": "E-mail do TP-Link ID (opcional)",
+                    "app_password": "Senha do TP-Link ID"
                 },
                 "data_description": {
                     "scan_interval": "Com que frequência o Home Assistant consulta o roteador, em segundos. Redes maiores demoram mais para responder, portanto aumente este valor se as atualizações se sobrepuserem.",
-                    "timeout": "Quanto tempo, em segundos, aguardar cada resposta do roteador antes de desistir. Aumente em redes com muitos clientes conectados."
+                    "timeout": "Quanto tempo, em segundos, aguardar cada resposta do roteador antes de desistir. Aumente em redes com muitos clientes conectados.",
+                    "app_email": "O TP-Link ID dono da rede mesh, o mesmo do app Deco. Libera as configurações que o roteador só oferece ao app: LEDs, modo eco, agenda do Wi-Fi, otimização de canais, atualizações de firmware, QoS, HomeShield e mais. Deixe em branco para usar só a API web."
                 }
             },
             "reconfigure": {
@@ -91,19 +97,24 @@
                     "username": "Usuário",
                     "password": "Senha",
                     "scan_interval": "Intervalo de atualização",
-                    "timeout": "Tempo limite da requisição"
+                    "timeout": "Tempo limite da requisição",
+                    "app_email": "E-mail do TP-Link ID (opcional)",
+                    "app_password": "Senha do TP-Link ID"
                 },
                 "data_description": {
                     "password": "Deixe em branco para manter a senha atual.",
                     "scan_interval": "Com que frequência o Home Assistant consulta o roteador, em segundos. Redes maiores demoram mais para responder, portanto aumente este valor se as atualizações se sobrepuserem.",
-                    "timeout": "Quanto tempo, em segundos, aguardar cada resposta do roteador antes de desistir. Aumente em redes com muitos clientes conectados."
+                    "timeout": "Quanto tempo, em segundos, aguardar cada resposta do roteador antes de desistir. Aumente em redes com muitos clientes conectados.",
+                    "app_email": "O TP-Link ID dono da rede mesh, o mesmo do app Deco. Libera as configurações que o roteador só oferece ao app: LEDs, modo eco, agenda do Wi-Fi, otimização de canais, atualizações de firmware, QoS, HomeShield e mais. Deixe em branco para usar só a API web."
                 }
             }
         },
         "error": {
             "auth": "Usuário ou senha incorretos.",
             "connection": "Não foi possível conectar ao roteador.",
-            "unknown": "Erro desconhecido."
+            "unknown": "Erro desconhecido.",
+            "app_auth": "O roteador recusou o e-mail ou a senha do TP-Link ID. Tentativas demais bloqueiam a conta por um tempo.",
+            "app_connection": "Não foi possível acessar o serviço do app no roteador (porta TCP 20001)."
         },
         "abort": {
             "already_configured": "Este roteador já está configurado.",

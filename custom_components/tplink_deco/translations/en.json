@@ -63,11 +63,14 @@
                     "username": "Username",
                     "password": "Password",
                     "scan_interval": "Update interval",
-                    "timeout": "Request timeout"
+                    "timeout": "Request timeout",
+                    "app_email": "TP-Link ID e-mail (optional)",
+                    "app_password": "TP-Link ID password"
                 },
                 "data_description": {
                     "scan_interval": "How often Home Assistant polls the router, in seconds. Larger networks take longer to answer, so raise this value if updates overlap with each other.",
-                    "timeout": "How long, in seconds, to wait for each router response before giving up. Raise it on networks with many connected clients."
+                    "timeout": "How long, in seconds, to wait for each router response before giving up. Raise it on networks with many connected clients.",
+                    "app_email": "The TP-Link ID that owns the mesh, as in the Deco app. It unlocks the settings the router only offers to the app: LEDs, eco mode, Wi-Fi schedule, channel optimization, firmware updates, QoS, HomeShield and more. Leave it empty to use the web API only."
                 }
             },
             "reauth_confirm": {
@@ -78,11 +81,14 @@
                     "username": "Username",
                     "password": "Password",
                     "scan_interval": "Update interval",
-                    "timeout": "Request timeout"
+                    "timeout": "Request timeout",
+                    "app_email": "TP-Link ID e-mail (optional)",
+                    "app_password": "TP-Link ID password"
                 },
                 "data_description": {
                     "scan_interval": "How often Home Assistant polls the router, in seconds. Larger networks take longer to answer, so raise this value if updates overlap with each other.",
-                    "timeout": "How long, in seconds, to wait for each router response before giving up. Raise it on networks with many connected clients."
+                    "timeout": "How long, in seconds, to wait for each router response before giving up. Raise it on networks with many connected clients.",
+                    "app_email": "The TP-Link ID that owns the mesh, as in the Deco app. It unlocks the settings the router only offers to the app: LEDs, eco mode, Wi-Fi schedule, channel optimization, firmware updates, QoS, HomeShield and more. Leave it empty to use the web API only."
                 }
             },
             "reconfigure": {
@@ -91,19 +97,24 @@
                     "username": "Username",
                     "password": "Password",
                     "scan_interval": "Update interval",
-                    "timeout": "Request timeout"
+                    "timeout": "Request timeout",
+                    "app_email": "TP-Link ID e-mail (optional)",
+                    "app_password": "TP-Link ID password"
                 },
                 "data_description": {
                     "password": "Leave blank to keep the current password.",
                     "scan_interval": "How often Home Assistant polls the router, in seconds. Larger networks take longer to answer, so raise this value if updates overlap with each other.",
-                    "timeout": "How long, in seconds, to wait for each router response before giving up. Raise it on networks with many connected clients."
+                    "timeout": "How long, in seconds, to wait for each router response before giving up. Raise it on networks with many connected clients.",
+                    "app_email": "The TP-Link ID that owns the mesh, as in the Deco app. It unlocks the settings the router only offers to the app: LEDs, eco mode, Wi-Fi schedule, channel optimization, firmware updates, QoS, HomeShield and more. Leave it empty to use the web API only."
                 }
             }
         },
         "error": {
             "auth": "Username or password is incorrect.",
             "connection": "Unable to connect to the router.",
-            "unknown": "Unknown error occurred."
+            "unknown": "Unknown error occurred.",
+            "app_auth": "The router rejected the TP-Link ID e-mail or password. Too many attempts lock the account for a while.",
+            "app_connection": "Could not reach the router's app service (TCP port 20001)."
         },
         "abort": {
             "already_configured": "This router is already configured.",
