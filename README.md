@@ -147,7 +147,18 @@ one appears only if your model offers the setting.
 | Optimize channels | Button | Move the mesh to the channels the scan recommends |
 | Channel quality | Sensor | Optimal, Can be improved, … |
 | 2.4/5 GHz channel, 2.4/5 GHz channel width | Sensor | Diagnostic |
-| Firmware | Update | Shows a pending firmware and installs it on the mesh |
+
+Each Deco, and each connected device, also gets these with a TP-Link ID:
+
+| Entity | On | Type | Does |
+|---|---|---|---|
+| Reboot | Each Deco | Button | Reboots that Deco only (the main one takes the mesh down while it restarts) |
+| Start WPS | Each Deco | Button | Lets a device join through WPS on that Deco for two minutes |
+| Firmware | Each Deco | Update | Shows the firmware pending for that Deco's model; installing upgrades every Deco that needs it, as the app does |
+| Connected clients | Each Deco | Sensor | How many devices use that Deco |
+| Deco | Each device | Sensor | Which Deco the device is connected through, with its band and the Deco's MAC as attributes |
+| Signal | Each device | Sensor | Wi-Fi signal at its Deco, in dBm (diagnostic) |
+| Preferred Deco | Each device | Select | Pins the device to one Deco, or *Automatic* to let the mesh choose |
 
 A typical automation presses **Scan network quality** at night and, when
 **Channel quality** turns to *Can be improved*, presses **Optimize

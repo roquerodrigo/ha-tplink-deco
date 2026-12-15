@@ -76,6 +76,8 @@ class TpLinkDecoAppApiClient:
             snapshot.upnp = _optional(app.router.get_upnp)
             snapshot.sip_alg = _optional(app.router.get_sip_alg)
             snapshot.smart_dhcp = _optional(app.router.get_smart_dhcp)
+            snapshot.devices = _optional(app.mesh.get_devices)
+            snapshot.client_links = _optional(app.clients.get_client_links)
 
         self.execute(read)
         return snapshot

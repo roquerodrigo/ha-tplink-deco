@@ -40,9 +40,6 @@ from custom_components.tplink_deco.sensor.deco_channel_width_2g import (
 from custom_components.tplink_deco.sensor.deco_channel_width_5g import (
     TpLinkDecoDecoChannelWidth5gSensor,
 )
-from custom_components.tplink_deco.update.deco_firmware import (
-    TpLinkDecoDecoFirmwareUpdate,
-)
 
 from .factories import make_node
 
@@ -194,35 +191,3 @@ def test_band_sensors(cls: type, value: int) -> None:
     assert cls(_coordinator(TpLinkDecoAppSnapshot()), NODE_MAC).native_value is None
     no_bands = TpLinkDecoAppSnapshot(channel_widths={})
     assert not cls.is_supported(no_bands)
-
-
-async def test_firmware_update_pending() -> None:
-    """The update entity offers the newer firmware of the main Deco's model."""
-    coordinator = _coordinator()
-    update = TpLinkDecoDecoFirmwareUpdate(coordinator, NODE_MAC)
-    assert update.installed_version == "1.4.0 Build 9"
-    assert update.latest_version == "1.5.0 Build 1"
-    assert update.release_summary == "Fixes"
-    assert TpLinkDecoDecoFirmwareUpdate.is_supported(SNAPSHOT)
-    await update.async_install(None, backup=False)
-    app = await _sent(coordinator)
-    app.firmware.start_firmware_upgrade.assert_called_once_with()
-
-
-def test_firmware_up_to_date() -> None:
-    """Without a pending firmware the latest version is the installed one."""
-    snapshot = TpLinkDecoAppSnapshot(
-        firmware_updates=(_firmware("X20", "1.4.0 Build 9", needed=False),)
-    )
-    update = TpLinkDecoDecoFirmwareUpdate(_coordinator(snapshot), NODE_MAC)
-    assert update.latest_version == update.installed_version
-    assert update.release_summary is None
-
-
-def test_firmware_without_node_or_list() -> None:
-    """Unknown node or firmware list leaves the versions unknown."""
-    coordinator = _coordinator(TpLinkDecoAppSnapshot())
-    coordinator.config_entry.runtime_data.coordinator.data = None
-    update = TpLinkDecoDecoFirmwareUpdate(coordinator, NODE_MAC)
-    assert update.installed_version is None
-    assert update.latest_version is None

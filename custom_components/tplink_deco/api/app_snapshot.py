@@ -9,6 +9,8 @@ if TYPE_CHECKING:
     from tplink_deco_api import (
         AutoUpdate,
         BandChannelWidth,
+        ClientLink,
+        Device,
         EcoMode,
         FirmwareUpdate,
         LedSettings,
@@ -43,3 +45,5 @@ class TpLinkDecoAppSnapshot:
     upnp: bool | None = None
     sip_alg: bool | None = None
     smart_dhcp: bool | None = None
+    devices: tuple[Device, ...] | None = None
+    client_links: tuple[ClientLink, ...] | None = None
