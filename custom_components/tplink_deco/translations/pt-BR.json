@@ -52,6 +52,30 @@
             },
             "total_upload": {
                 "name": "Velocidade Total de Upload"
+            },
+            "channel_quality": {
+                "name": "Qualidade dos canais",
+                "state": {
+                    "optimal": "Ótima",
+                    "optimizable": "Pode melhorar",
+                    "optimizing": "Otimizando",
+                    "checking": "Verificando",
+                    "waiting": "Aguardando",
+                    "abort": "Interrompida",
+                    "unknown": "Desconhecida"
+                }
+            },
+            "channel_2g": {
+                "name": "Canal 2,4 GHz"
+            },
+            "channel_5g": {
+                "name": "Canal 5 GHz"
+            },
+            "channel_width_2g": {
+                "name": "Largura do canal 2,4 GHz"
+            },
+            "channel_width_5g": {
+                "name": "Largura do canal 5 GHz"
             }
         },
         "switch": {
@@ -102,6 +126,42 @@
             },
             "smart_dhcp": {
                 "name": "DHCP inteligente"
+            }
+        },
+        "select": {
+            "qos_mode": {
+                "name": "Modo de QoS",
+                "state": {
+                    "fair": "Equilibrado",
+                    "game": "Jogos",
+                    "media": "Mídia",
+                    "surf": "Navegação",
+                    "chat": "Bate-papo",
+                    "streaming_media": "Streaming",
+                    "online_conference": "Videochamadas",
+                    "social": "Redes sociais"
+                }
+            },
+            "coverage_type": {
+                "name": "Cobertura das antenas",
+                "state": {
+                    "auto": "Automática",
+                    "horizontal": "Mesmo andar",
+                    "vertical": "Entre andares"
+                }
+            }
+        },
+        "button": {
+            "network_scan": {
+                "name": "Analisar qualidade da rede"
+            },
+            "optimize_channels": {
+                "name": "Otimizar canais"
+            }
+        },
+        "update": {
+            "firmware": {
+                "name": "Firmware"
             }
         }
     },
