@@ -171,6 +171,10 @@ Each Deco, and each connected device, also gets these with a TP-Link ID:
 | Preferred Deco | Each device | Select | Pins the device to one Deco, or *Automatic* to let the mesh choose |
 | Mesh roaming | Each device | Switch | Lets the device move between Decos, or keeps it on the one it joined |
 
+With a TP-Link ID, renaming a connected device in Home Assistant also renames
+it on the router, so the Deco app shows the same name. Clearing the name in
+Home Assistant leaves the router's name as it is.
+
 A typical automation presses **Scan network quality** at night and, when
 **Channel quality** turns to *Can be improved*, presses **Optimize
 channels**. Wi-Fi devices may drop for a few seconds while the channels

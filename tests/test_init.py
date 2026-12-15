@@ -697,3 +697,41 @@ async def test_setup_survives_an_unreachable_app_protocol(
         assert entry.runtime_data.app_coordinator.last_update_success is False
         assert await hass.config_entries.async_unload(entry.entry_id)
         await hass.async_block_till_done()
+
+
+async def test_setup_with_tplink_id_sends_client_renames_to_the_router(
+    hass: HomeAssistant,
+    snapshot: TpLinkDecoSnapshot,
+) -> None:
+    """Renaming a client device after setup renames it on the router."""
+    entry = _app_entry()
+    entry.add_to_hass(hass)
+    client_mac = snapshot.clients[0].mac
+    with (
+        patch("custom_components.tplink_deco.TpLinkDecoApiClient") as client_class,
+        patch("custom_components.tplink_deco.TpLinkDecoAppApiClient") as app_class,
+    ):
+        client_class.return_value.get_snapshot.return_value = snapshot
+        app_class.return_value.get_snapshot.return_value = TpLinkDecoAppSnapshot()
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        registry = dr.async_get(hass)
+        device = registry.async_get_child_device_by_identifier(
+            (DOMAIN, client_mac), entry.entry_id
+        ) or registry.async_get_device_by_identifier(
+            (DOMAIN, client_mac), entry.entry_id
+        )
+        assert device is not None
+        if isinstance(device, dr.ChildDeviceEntry):
+            registry.async_update_child_device(device.id, name_by_user="Lamp")
+        else:
+            registry.async_update_device(device.id, name_by_user="Lamp")
+        await hass.async_block_till_done()
+
+        action = app_class.return_value.execute.call_args.args[0]
+        app = MagicMock()
+        action(app)
+        app.clients.set_client_name.assert_called_once_with(client_mac, "Lamp")
+
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()
