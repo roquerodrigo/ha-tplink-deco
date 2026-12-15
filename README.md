@@ -69,9 +69,18 @@ Go to **Settings → Devices & services → Add integration**, search for
 | Password          | The password of the Deco's web admin page                  |         |
 | Update interval   | Seconds between updates, from 10 to 600                    | 20      |
 | Request timeout   | Seconds to wait for each answer from the Deco, 5 to 120    | 30      |
+| Link clients to other integrations' devices | Register each connected device with its MAC address | Off |
 
 A mesh with dozens of devices takes longer to answer. If updates start to
 time out, raise both values.
+
+Each connected device is nested under the main Deco on the devices page. If
+another integration also controls it, a WiZ bulb or a Shelly plug for example,
+turn on **Link clients to other integrations' devices**. The client then
+carries its MAC address and Home Assistant shows the two devices as linked on
+each other's page. Clients are then listed on their own, connected through the
+main Deco, instead of nested under it. Names, areas, labels and entities you
+already had are kept either way.
 
 To change any of these later, open the integration and select
 **Reconfigure**. Leave the password empty to keep the current one. If you

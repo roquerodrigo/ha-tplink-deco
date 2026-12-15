@@ -23,6 +23,8 @@ from .api.errors import (
     TpLinkDecoApiClientError,
 )
 from .const import (
+    CONF_LINK_CLIENTS_BY_MAC,
+    DEFAULT_LINK_CLIENTS_BY_MAC,
     DEFAULT_SCAN_INTERVAL_SECONDS,
     DEFAULT_TIMEOUT_SECONDS,
     DOMAIN,
@@ -48,6 +50,7 @@ class TpLinkDecoUserInput(TypedDict):
     password: str
     scan_interval: NotRequired[int]
     timeout: NotRequired[int]
+    link_clients_by_mac: NotRequired[bool]
 
 
 class TpLinkDecoFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
@@ -225,6 +228,13 @@ class TpLinkDecoFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                         mode=selector.NumberSelectorMode.BOX,
                     ),
                 ),
+                probatio.Required(
+                    CONF_LINK_CLIENTS_BY_MAC,
+                    default=prefill.get(
+                        CONF_LINK_CLIENTS_BY_MAC,
+                        DEFAULT_LINK_CLIENTS_BY_MAC,
+                    ),
+                ): selector.BooleanSelector(),
             }
         )
 
