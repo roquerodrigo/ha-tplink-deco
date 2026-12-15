@@ -134,7 +134,10 @@ class TpLinkDecoFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         _errors: dict[str, str] = {}
         if user_input is not None:
             user_input = _keep_stored_passwords(user_input, entry.data)
-            _errors = await self._validate(user_input)
+            if _same_router_login(user_input, entry.data):
+                _errors = await self._validate_app(user_input)
+            else:
+                _errors = await self._validate(user_input)
             if not _errors:
                 return self.async_update_reload_and_abort(
                     entry,
@@ -308,3 +311,20 @@ def _keep_stored_passwords(
         if not merged.get(key) and stored.get(key):
             merged[key] = stored[key]
     return cast("TpLinkDecoUserInput", merged)
+
+
+def _same_router_login(
+    user_input: TpLinkDecoUserInput,
+    stored: Mapping[str, str],
+) -> bool:
+    """
+    Return whether the router address and credentials are the stored ones.
+
+    The Deco allows one web session per account, so logging in again from the
+    flow would collide with the running integration's session; credentials
+    that are already in use need no second check.
+    """
+    return all(
+        user_input.get(key) == stored.get(key)
+        for key in (CONF_HOST, CONF_USERNAME, CONF_PASSWORD)
+    )
