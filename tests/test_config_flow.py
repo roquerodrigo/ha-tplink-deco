@@ -166,7 +166,7 @@ async def test_reconfigure_keeps_stored_password_when_left_blank(
     hass: HomeAssistant,
     snapshot: TpLinkDecoSnapshot,
 ) -> None:
-    """A blank password validates and keeps the one already stored."""
+    """A blank password keeps the stored one without logging in again."""
     entry = _existing_entry(hass)
     result = await entry.start_reconfigure_flow(hass)
 
@@ -187,7 +187,7 @@ async def test_reconfigure_keeps_stored_password_when_left_blank(
         )
         await hass.async_block_till_done()
     assert result["type"] == data_entry_flow.FlowResultType.ABORT
-    assert client_class.call_args.kwargs[CONF_PASSWORD] == "secret"
+    client_class.assert_not_called()
     assert entry.data[CONF_PASSWORD] == "secret"
     assert entry.data[CONF_SCAN_INTERVAL] == 60
 
@@ -242,10 +242,61 @@ async def test_reconfigure_surfaces_credential_errors(hass: HomeAssistant) -> No
         side_effect=TpLinkDecoApiClientAuthenticationError("bad creds"),
     ):
         result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], USER_INPUT
+            result["flow_id"], {**USER_INPUT, CONF_PASSWORD: "wrong"}
         )
     assert result["type"] == data_entry_flow.FlowResultType.FORM
     assert result["errors"] == {"base": "auth"}
+
+
+async def test_reconfigure_skips_router_login_when_credentials_unchanged(
+    hass: HomeAssistant,
+) -> None:
+    """
+    Unchanged router credentials are not tried again.
+
+    The Deco allows one web session per account, so a second login from the
+    flow would collide with the running integration and fail.
+    """
+    entry = _existing_entry(hass)
+    result = await entry.start_reconfigure_flow(hass)
+
+    with (
+        patch(
+            "custom_components.tplink_deco.config_flow.TpLinkDecoApiClient.get_snapshot",
+            side_effect=TpLinkDecoApiClientCommunicationError("session taken"),
+        ) as get_snapshot,
+        patch("custom_components.tplink_deco.async_setup_entry", return_value=True),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {**USER_INPUT, CONF_SCAN_INTERVAL: 90}
+        )
+        await hass.async_block_till_done()
+    assert result["type"] == data_entry_flow.FlowResultType.ABORT
+    get_snapshot.assert_not_called()
+    assert entry.data[CONF_SCAN_INTERVAL] == 90
+
+
+async def test_reconfigure_logs_in_again_when_host_changes(
+    hass: HomeAssistant,
+    snapshot: TpLinkDecoSnapshot,
+) -> None:
+    """A new router address is checked against the router."""
+    entry = _existing_entry(hass)
+    result = await entry.start_reconfigure_flow(hass)
+
+    with (
+        patch(
+            "custom_components.tplink_deco.config_flow.TpLinkDecoApiClient.get_snapshot",
+            return_value=snapshot,
+        ) as get_snapshot,
+        patch("custom_components.tplink_deco.async_setup_entry", return_value=True),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {**USER_INPUT, CONF_HOST: "192.168.0.2"}
+        )
+        await hass.async_block_till_done()
+    assert result["type"] == data_entry_flow.FlowResultType.ABORT
+    get_snapshot.assert_called_once()
 
 
 async def test_reauth_shows_confirm_form(hass: HomeAssistant) -> None:
