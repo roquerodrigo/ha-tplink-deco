@@ -18,6 +18,7 @@ from homeassistant.loader import async_get_loaded_integration
 from .api import TpLinkDecoApiClient, TpLinkDecoAppApiClient
 from .app_coordinator import TpLinkDecoAppDataUpdateCoordinator
 from .card_registration import TpLinkDecoCardRegistration
+from .client_name_push import TpLinkDecoClientNamePush
 from .const import (
     CONF_APP_EMAIL,
     CONF_APP_PASSWORD,
@@ -85,6 +86,7 @@ async def async_setup_entry(
     app_coordinator = entry.runtime_data.app_coordinator
     if app_coordinator is not None:
         await app_coordinator.async_refresh()
+        entry.async_on_unload(TpLinkDecoClientNamePush(hass, entry).register())
 
     TpLinkDecoNodeRegistration(hass, entry).register(coordinator.data.nodes)
     device_registry_sync = TpLinkDecoDeviceRegistrySync(hass, entry)
