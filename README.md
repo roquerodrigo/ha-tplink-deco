@@ -26,6 +26,10 @@ Deco's web admin page, so nothing goes through TP-Link's cloud.
 - Add a card to your dashboard that lists every device on the mesh, with no
   extra setup.
 - On the devices page, each device appears under the main Deco.
+- With your TP-Link ID, change the settings the Deco app manages: LEDs, eco
+  mode, Wi-Fi schedule, beamforming, OFDMA, QoS, HomeShield, UPnP and more.
+  Scan the network and move the mesh to better channels, and install firmware
+  updates.
 
 ## Requirements
 
@@ -70,6 +74,8 @@ Go to **Settings → Devices & services → Add integration**, search for
 | Update interval   | Seconds between updates, from 10 to 600                    | 20      |
 | Request timeout   | Seconds to wait for each answer from the Deco, 5 to 120    | 30      |
 | Link clients to other integrations' devices | Register each connected device with its MAC address | Off |
+| TP-Link ID e-mail | Optional. The account that owns the mesh in the Deco app   |         |
+| TP-Link ID password | Optional. That account's password                        |         |
 
 A mesh with dozens of devices takes longer to answer. If updates start to
 time out, raise both values.
@@ -81,6 +87,11 @@ carries its MAC address and Home Assistant shows the two devices as linked on
 each other's page. Clients are then listed on their own, connected through the
 main Deco, instead of nested under it. Names, areas, labels and entities you
 already had are kept either way.
+
+Recent Deco firmware offers most of the app's settings only to the app, not
+to the web admin page. Fill in the TP-Link ID to get them (see
+[App settings](#app-settings)); leave it empty to keep the integration to
+what the web admin page offers.
 
 To change any of these later, open the integration and select
 **Reconfigure**. Leave the password empty to keep the current one. If you
@@ -126,6 +137,32 @@ follow.
 Devices that connect for the first time appear on their own, without a
 restart.
 
+### App settings
+
+With a TP-Link ID configured, the main Deco also gets these entities. Each
+one appears only if your model offers the setting.
+
+| Entity | Type | Does |
+|---|---|---|
+| LEDs, LED night mode | Switch | Turn the LEDs on or off, or dim them at night |
+| Eco mode, Wi-Fi schedule | Switch | Lower the transmit power, or turn Wi-Fi off on the schedule set in the app |
+| Beamforming, OFDMA, Client isolation | Switch | Radio options |
+| Automatic firmware updates, Scheduled reboot | Switch | Maintenance on the schedule set in the app |
+| Antivirus, Web protection, IoT protection, Intrusion prevention | Switch | HomeShield security |
+| UPnP, SIP ALG, Smart DHCP | Switch | Router-mode options |
+| QoS mode | Select | Which kind of traffic gets priority |
+| Antenna coverage | Select | Automatic, same floor or across floors |
+| Scan network quality | Button | Check the channels for interference |
+| Optimize channels | Button | Move the mesh to the channels the scan recommends |
+| Channel quality | Sensor | Optimal, Can be improved, … |
+| 2.4/5 GHz channel, 2.4/5 GHz channel width | Sensor | Diagnostic |
+| Firmware | Update | Shows a pending firmware and installs it on the mesh |
+
+A typical automation presses **Scan network quality** at night and, when
+**Channel quality** turns to *Can be improved*, presses **Optimize
+channels**. Wi-Fi devices may drop for a few seconds while the channels
+change.
+
 ## Dashboard card
 
 Search for **TP-Link Deco** in the card picker of any dashboard. The card
@@ -156,6 +193,11 @@ minutes. A phone that puts its Wi-Fi to sleep does not show as Away because of
 it. Speeds are averaged over the last updates, so a short burst does not
 dominate the graph.
 
+With a TP-Link ID, Home Assistant also reads the app settings every five
+minutes over the protocol the Deco app uses (TMP, on TCP port 20001). It
+opens a short session for each read or change and closes it, so it does not
+keep the Deco app out.
+
 CPU Usage and Memory Usage take a few seconds longer than the other entities
 to show a value after Home Assistant starts, because the Deco needs about
 three seconds to measure them.
@@ -168,6 +210,10 @@ and the Decos themselves cannot be deleted.
 
 **Updates time out.** Raise the update interval and the request timeout with
 **Reconfigure**.
+
+**The app settings do not appear.** Check the TP-Link ID with
+**Reconfigure**. It must be the account that owns the mesh, not a manager.
+The Deco locks the account for a while after several wrong passwords.
 
 **Something else is wrong.** Download the diagnostics from the integration's
 menu and attach them to an
