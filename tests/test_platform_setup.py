@@ -6,16 +6,29 @@ from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
 import pytest
+from tplink_deco_api import NetworkQuality
 
-from custom_components.tplink_deco.api import TpLinkDecoSnapshot
+from custom_components.tplink_deco.api import TpLinkDecoAppSnapshot, TpLinkDecoSnapshot
 from custom_components.tplink_deco.binary_sensor import (
     async_setup_entry as async_setup_binary_sensor,
+)
+from custom_components.tplink_deco.button import (
+    async_setup_entry as async_setup_button,
 )
 from custom_components.tplink_deco.device_tracker import (
     async_setup_entry as async_setup_tracker,
 )
+from custom_components.tplink_deco.select import (
+    async_setup_entry as async_setup_select,
+)
 from custom_components.tplink_deco.sensor import (
     async_setup_entry as async_setup_sensor,
+)
+from custom_components.tplink_deco.switch import (
+    async_setup_entry as async_setup_switch,
+)
+from custom_components.tplink_deco.update import (
+    async_setup_entry as async_setup_update,
 )
 
 from .factories import make_client, make_node
@@ -31,6 +44,7 @@ def _entry_with_snapshot(snapshot: TpLinkDecoSnapshot) -> MagicMock:
     coordinator.async_add_listener = MagicMock(return_value=lambda: None)
     entry = MagicMock()
     entry.runtime_data.coordinator = coordinator
+    entry.runtime_data.app_coordinator = None
     return entry
 
 
@@ -102,3 +116,38 @@ async def test_platform_listener_registers_new_clients_on_update(
     )
     captured_listener[0]()
     assert len(added) == 1
+
+
+@pytest.mark.parametrize(
+    ("setup", "expected_count"),
+    [
+        (async_setup_switch, 1),
+        (async_setup_select, 1),
+        (async_setup_button, 2),
+        (async_setup_update, 0),
+        (async_setup_sensor, 6 + 7 + 1),
+    ],
+)
+async def test_app_platforms_register_supported_entities(
+    hass: HomeAssistant, setup: object, expected_count: int
+) -> None:
+    """With a TP-Link ID, each platform adds the app entities the router offers."""
+    entry = _entry_with_snapshot(
+        TpLinkDecoSnapshot(
+            clients=[make_client()], nodes=[make_node(role="master")], performance=None
+        )
+    )
+    app_coordinator = MagicMock()
+    app_coordinator.data = TpLinkDecoAppSnapshot(
+        beamforming=True,
+        coverage_type="auto",
+        network_quality=NetworkQuality(state="idle", checks={}),
+    )
+    entry.runtime_data.app_coordinator = app_coordinator
+    added: list[object] = []
+
+    def add_entities(items: object) -> None:
+        added.extend(list(items))
+
+    await setup(hass, entry, add_entities)
+    assert len(added) == expected_count

@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from custom_components.tplink_deco.app_entity_registration import (
+    TpLinkDecoAppEntityRegistration,
+)
 from custom_components.tplink_deco.client_registration_policy import (
     TpLinkDecoClientRegistrationPolicy,
 )
@@ -15,6 +18,11 @@ from .client_interface import TpLinkDecoClientInterfaceSensor
 from .client_ip import TpLinkDecoClientIpSensor
 from .client_mac import TpLinkDecoClientMacSensor
 from .client_upload import TpLinkDecoClientUploadSensor
+from .deco_channel_2g import TpLinkDecoDecoChannel2gSensor
+from .deco_channel_5g import TpLinkDecoDecoChannel5gSensor
+from .deco_channel_quality import TpLinkDecoDecoChannelQualitySensor
+from .deco_channel_width_2g import TpLinkDecoDecoChannelWidth2gSensor
+from .deco_channel_width_5g import TpLinkDecoDecoChannelWidth5gSensor
 from .deco_clients import TpLinkDecoDecoClientsSensor
 from .deco_cpu import TpLinkDecoDecoCpuSensor
 from .deco_download import TpLinkDecoDecoDownloadSensor
@@ -28,6 +36,14 @@ if TYPE_CHECKING:
     from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
     from custom_components.tplink_deco.data import TpLinkDecoConfigEntry
+
+APP_SENSORS = (
+    TpLinkDecoDecoChannelQualitySensor,
+    TpLinkDecoDecoChannel2gSensor,
+    TpLinkDecoDecoChannel5gSensor,
+    TpLinkDecoDecoChannelWidth2gSensor,
+    TpLinkDecoDecoChannelWidth5gSensor,
+)
 
 
 async def async_setup_entry(
@@ -94,3 +110,4 @@ async def async_setup_entry(
 
     _add_new_entities()
     entry.async_on_unload(coordinator.async_add_listener(_add_new_entities))
+    TpLinkDecoAppEntityRegistration(entry, async_add_entities, APP_SENSORS).register()

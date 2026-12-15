@@ -52,6 +52,30 @@
             },
             "total_upload": {
                 "name": "Total Upload Speed"
+            },
+            "channel_quality": {
+                "name": "Channel quality",
+                "state": {
+                    "optimal": "Optimal",
+                    "optimizable": "Can be improved",
+                    "optimizing": "Optimizing",
+                    "checking": "Checking",
+                    "waiting": "Waiting",
+                    "abort": "Aborted",
+                    "unknown": "Unknown"
+                }
+            },
+            "channel_2g": {
+                "name": "2.4 GHz channel"
+            },
+            "channel_5g": {
+                "name": "5 GHz channel"
+            },
+            "channel_width_2g": {
+                "name": "2.4 GHz channel width"
+            },
+            "channel_width_5g": {
+                "name": "5 GHz channel width"
             }
         },
         "switch": {
@@ -102,6 +126,42 @@
             },
             "smart_dhcp": {
                 "name": "Smart DHCP"
+            }
+        },
+        "select": {
+            "qos_mode": {
+                "name": "QoS mode",
+                "state": {
+                    "fair": "Balanced",
+                    "game": "Gaming",
+                    "media": "Media",
+                    "surf": "Browsing",
+                    "chat": "Chat",
+                    "streaming_media": "Streaming",
+                    "online_conference": "Video calls",
+                    "social": "Social media"
+                }
+            },
+            "coverage_type": {
+                "name": "Antenna coverage",
+                "state": {
+                    "auto": "Automatic",
+                    "horizontal": "Same floor",
+                    "vertical": "Across floors"
+                }
+            }
+        },
+        "button": {
+            "network_scan": {
+                "name": "Scan network quality"
+            },
+            "optimize_channels": {
+                "name": "Optimize channels"
+            }
+        },
+        "update": {
+            "firmware": {
+                "name": "Firmware"
             }
         }
     },
