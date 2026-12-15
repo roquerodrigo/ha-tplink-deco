@@ -78,6 +78,7 @@ class TpLinkDecoAppApiClient:
             snapshot.smart_dhcp = _optional(app.router.get_smart_dhcp)
             snapshot.devices = _optional(app.mesh.get_devices)
             snapshot.client_links = _optional(app.clients.get_client_links)
+            snapshot.iot_network = _optional(app.wireless.get_iot_network)
 
         self.execute(read)
         return snapshot

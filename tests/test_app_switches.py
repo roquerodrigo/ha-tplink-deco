@@ -8,6 +8,7 @@ import pytest
 from tplink_deco_api import (
     AutoUpdate,
     EcoMode,
+    IotNetwork,
     LedSettings,
     OfdmaSettings,
     ProtectionSettings,
@@ -33,6 +34,15 @@ from custom_components.tplink_deco.switch.deco_eco_mode import (
 )
 from custom_components.tplink_deco.switch.deco_intrusion_prevention import (
     TpLinkDecoDecoIntrusionPreventionSwitch,
+)
+from custom_components.tplink_deco.switch.deco_iot_band_2g import (
+    TpLinkDecoDecoIotBand2gSwitch,
+)
+from custom_components.tplink_deco.switch.deco_iot_band_5g import (
+    TpLinkDecoDecoIotBand5gSwitch,
+)
+from custom_components.tplink_deco.switch.deco_iot_network import (
+    TpLinkDecoDecoIotNetworkSwitch,
 )
 from custom_components.tplink_deco.switch.deco_iot_protection import (
     TpLinkDecoDecoIotProtectionSwitch,
@@ -87,6 +97,7 @@ SNAPSHOT = TpLinkDecoAppSnapshot(
     upnp=True,
     sip_alg=False,
     smart_dhcp=True,
+    iot_network=IotNetwork(band2_4=True, band5=False, band5_2=None, band6=None),
 )
 
 # class, key, expected is_on, service attribute, setter, keyword sent
@@ -232,3 +243,36 @@ def test_switch_belongs_to_the_main_deco() -> None:
     switch = TpLinkDecoDecoLedSwitch(_coordinator(SNAPSHOT), NODE_MAC)
     assert switch.device_info is not None
     assert switch.device_info["identifiers"] == {("tplink_deco", NODE_MAC)}
+
+
+async def test_iot_network_switch() -> None:
+    """The IoT switch reflects any band; on uses 2.4 GHz, off stops every band."""
+    coordinator = _coordinator(SNAPSHOT)
+    switch = TpLinkDecoDecoIotNetworkSwitch(coordinator, NODE_MAC)
+    assert switch.unique_id == f"{NODE_MAC}_iot_network"
+    assert switch.is_on is True
+    assert TpLinkDecoDecoIotNetworkSwitch.is_supported(SNAPSHOT)
+    assert not TpLinkDecoDecoIotNetworkSwitch.is_supported(TpLinkDecoAppSnapshot())
+    assert (
+        TpLinkDecoDecoIotNetworkSwitch(
+            _coordinator(TpLinkDecoAppSnapshot()), NODE_MAC
+        ).is_on
+        is None
+    )
+    await switch.async_turn_off()
+    app = MagicMock()
+    coordinator.async_execute.call_args.args[0](app)
+    app.wireless.set_iot_network.assert_called_once_with(band2_4=False, band5=False)
+    await switch.async_turn_on()
+    app = MagicMock()
+    coordinator.async_execute.call_args.args[0](app)
+    app.wireless.set_iot_network.assert_called_once_with(band2_4=True)
+
+
+def test_iot_band_switches_need_their_band() -> None:
+    """A band switch only appears when the model has that band."""
+    no_5g = TpLinkDecoAppSnapshot(
+        iot_network=IotNetwork(band2_4=True, band5=None, band5_2=None, band6=None)
+    )
+    assert TpLinkDecoDecoIotBand2gSwitch.is_supported(no_5g)
+    assert not TpLinkDecoDecoIotBand5gSwitch.is_supported(no_5g)

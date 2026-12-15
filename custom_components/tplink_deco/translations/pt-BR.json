@@ -138,6 +138,15 @@
             },
             "client_mesh": {
                 "name": "Roaming mesh"
+            },
+            "iot_network": {
+                "name": "Rede IoT"
+            },
+            "iot_band_2g": {
+                "name": "Rede IoT 2,4 GHz"
+            },
+            "iot_band_5g": {
+                "name": "Rede IoT 5 GHz"
             }
         },
         "select": {

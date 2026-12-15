@@ -78,6 +78,7 @@ def test_get_snapshot_reads_every_feature_in_one_session() -> None:
     assert snapshot.network_quality == _QUALITY
     assert snapshot.devices == (_NODE,)
     assert snapshot.client_links == (_LINK,)
+    assert snapshot.iot_network is app.wireless.get_iot_network.return_value
 
 
 def test_unsupported_features_read_as_none() -> None:

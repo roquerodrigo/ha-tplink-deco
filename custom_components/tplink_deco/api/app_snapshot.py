@@ -13,6 +13,7 @@ if TYPE_CHECKING:
         Device,
         EcoMode,
         FirmwareUpdate,
+        IotNetwork,
         LedSettings,
         NetworkQuality,
         OfdmaSettings,
@@ -47,3 +48,4 @@ class TpLinkDecoAppSnapshot:
     smart_dhcp: bool | None = None
     devices: tuple[Device, ...] | None = None
     client_links: tuple[ClientLink, ...] | None = None
+    iot_network: IotNetwork | None = None
