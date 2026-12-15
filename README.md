@@ -159,6 +159,7 @@ Each Deco, and each connected device, also gets these with a TP-Link ID:
 | Deco | Each device | Sensor | Which Deco the device is connected through, with its band and the Deco's MAC as attributes |
 | Signal | Each device | Sensor | Wi-Fi signal at its Deco, in dBm (diagnostic) |
 | Preferred Deco | Each device | Select | Pins the device to one Deco, or *Automatic* to let the mesh choose |
+| Mesh roaming | Each device | Switch | Lets the device move between Decos, or keeps it on the one it joined |
 
 A typical automation presses **Scan network quality** at night and, when
 **Channel quality** turns to *Can be improved*, presses **Optimize

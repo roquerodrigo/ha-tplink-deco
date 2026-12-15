@@ -121,7 +121,7 @@ async def test_platform_listener_registers_new_clients_on_update(
 @pytest.mark.parametrize(
     ("setup", "expected_count"),
     [
-        (async_setup_switch, 1),
+        (async_setup_switch, 1 + 1),
         (async_setup_select, 1 + 1),
         (async_setup_button, 2 + 2),
         (async_setup_update, 1),

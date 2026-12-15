@@ -135,6 +135,9 @@
             },
             "smart_dhcp": {
                 "name": "DHCP inteligente"
+            },
+            "client_mesh": {
+                "name": "Roaming mesh"
             }
         },
         "select": {
