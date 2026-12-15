@@ -76,6 +76,15 @@
             },
             "channel_width_5g": {
                 "name": "5 GHz channel width"
+            },
+            "node_clients": {
+                "name": "Connected clients"
+            },
+            "deco": {
+                "name": "Deco"
+            },
+            "signal": {
+                "name": "Signal"
             }
         },
         "switch": {
@@ -149,6 +158,12 @@
                     "horizontal": "Same floor",
                     "vertical": "Across floors"
                 }
+            },
+            "preferred_deco": {
+                "name": "Preferred Deco",
+                "state": {
+                    "auto": "Automatic"
+                }
             }
         },
         "button": {
@@ -157,6 +172,12 @@
             },
             "optimize_channels": {
                 "name": "Optimize channels"
+            },
+            "reboot": {
+                "name": "Reboot"
+            },
+            "wps": {
+                "name": "Start WPS"
             }
         },
         "update": {

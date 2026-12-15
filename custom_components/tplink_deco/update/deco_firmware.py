@@ -1,4 +1,4 @@
-"""Firmware update for the TP-Link Deco mesh."""
+"""Firmware update for one TP-Link Deco node."""
 
 from __future__ import annotations
 
@@ -11,23 +11,19 @@ from homeassistant.components.update import (
     UpdateEntityFeature,
 )
 
-from custom_components.tplink_deco.device import TpLinkDecoAppDevice
+from custom_components.tplink_deco.device import TpLinkDecoDecoAppDevice
 
 if TYPE_CHECKING:
-    from tplink_deco_api import Device, FirmwareUpdate
-
-    from custom_components.tplink_deco.api import (
-        TpLinkDecoAppSnapshot,
-        TpLinkDecoSnapshot,
-    )
+    from tplink_deco_api import FirmwareUpdate
 
 
-class TpLinkDecoDecoFirmwareUpdate(TpLinkDecoAppDevice, UpdateEntity):
+class TpLinkDecoDecoFirmwareUpdate(TpLinkDecoDecoAppDevice, UpdateEntity):
     """
-    Offers the main Deco's pending firmware and installs it on the mesh.
+    Offers the firmware pending for this Deco's model.
 
-    Installing upgrades every unit that needs it, as the app does; the units
-    reboot while it runs.
+    The router installs firmware on the whole mesh at once, as the app does:
+    installing from any Deco upgrades every unit with a pending firmware,
+    and those units reboot while it runs.
     """
 
     entity_description = UpdateEntityDescription(
@@ -37,15 +33,15 @@ class TpLinkDecoDecoFirmwareUpdate(TpLinkDecoAppDevice, UpdateEntity):
     )
     _attr_supported_features = UpdateEntityFeature.INSTALL
 
-    @staticmethod
-    def is_supported(snapshot: TpLinkDecoAppSnapshot) -> bool:
-        """Return whether the router reported its firmware list."""
-        return snapshot.firmware_updates is not None
+    @property
+    def unique_id(self) -> str:
+        """Return the unique entity ID."""
+        return f"{self._node_mac}_firmware"
 
     @property
     def installed_version(self) -> str | None:
-        """Return the firmware the main Deco runs."""
-        node = self._node()
+        """Return the firmware this Deco runs."""
+        node = self.app_node or self.node
         return node.software_ver if node else None
 
     @property
@@ -58,7 +54,7 @@ class TpLinkDecoDecoFirmwareUpdate(TpLinkDecoAppDevice, UpdateEntity):
     def release_summary(self) -> str | None:
         """Return the pending firmware's release notes."""
         pending = self._pending()
-        return pending.release_note or None if pending else None
+        return (pending.release_note or None) if pending else None
 
     async def async_install(
         self,
@@ -66,20 +62,11 @@ class TpLinkDecoDecoFirmwareUpdate(TpLinkDecoAppDevice, UpdateEntity):
         backup: bool,  # noqa: ARG002, FBT001 -- HA update contract; the router keeps no backup
         **_kwargs: object,
     ) -> None:
-        """Download and install the pending firmware."""
-        await self.coordinator.async_execute(
-            lambda app: app.firmware.start_firmware_upgrade()
-        )
-
-    def _node(self) -> Device | None:
-        snapshot: TpLinkDecoSnapshot | None = (
-            self.coordinator.config_entry.runtime_data.coordinator.data
-        )
-        nodes = snapshot.nodes if snapshot else []
-        return next((node for node in nodes if node.mac == self._node_mac), None)
+        """Download and install the pending firmware on the mesh."""
+        await self.async_execute(lambda app: app.firmware.start_firmware_upgrade())
 
     def _pending(self) -> FirmwareUpdate | None:
-        node = self._node()
+        node = self.app_node
         updates = self.app_data.firmware_updates if self.app_data else None
         if node is None or not updates:
             return None
@@ -87,7 +74,9 @@ class TpLinkDecoDecoFirmwareUpdate(TpLinkDecoAppDevice, UpdateEntity):
             (
                 update
                 for update in updates
-                if update.device_model == node.device_model and update.need_to_upgrade
+                if update.need_to_upgrade
+                and update.device_model == node.device_model
+                and (not update.device_ids or node.device_id in update.device_ids)
             ),
             None,
         )

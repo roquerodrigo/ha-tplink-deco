@@ -5,7 +5,13 @@ from __future__ import annotations
 from unittest.mock import MagicMock, patch
 
 import pytest
-from tplink_deco_api import EcoMode, LedSettings, NetworkQuality, OfdmaSettings
+from tplink_deco_api import (
+    ClientLink,
+    EcoMode,
+    LedSettings,
+    NetworkQuality,
+    OfdmaSettings,
+)
 from tplink_deco_api.exceptions import (
     ApiError,
     AuthenticationError,
@@ -20,8 +26,19 @@ from custom_components.tplink_deco.api.errors import (
     TpLinkDecoApiClientError,
 )
 
+from .factories import make_node
+
 _LED = LedSettings(enabled=True, night_mode=False, night_start=1320, night_end=420)
 _QUALITY = NetworkQuality(state="idle", checks={"channel_quality": "optimal"})
+_NODE = make_node(device_id="AAAA")
+_LINK = ClientLink(
+    mac="AA:BB:CC:DD:EE:01",
+    device_id="AAAA",
+    band="band5",
+    signal_strength=-50,
+    signal_level=4,
+    preferred_device_id=None,
+)
 
 
 def _app() -> MagicMock:
@@ -33,6 +50,8 @@ def _app() -> MagicMock:
     app.wireless.get_ofdma.return_value = OfdmaSettings(enabled=True, mode="ofdma")
     app.wireless.get_beamforming.return_value = True
     app.optimization.get_network_quality.return_value = _QUALITY
+    app.mesh.get_devices.return_value = (_NODE,)
+    app.clients.get_client_links.return_value = (_LINK,)
     return app
 
 
@@ -57,6 +76,8 @@ def test_get_snapshot_reads_every_feature_in_one_session() -> None:
     assert snapshot.beamforming is True
     assert snapshot.ofdma == OfdmaSettings(enabled=True, mode="ofdma")
     assert snapshot.network_quality == _QUALITY
+    assert snapshot.devices == (_NODE,)
+    assert snapshot.client_links == (_LINK,)
 
 
 def test_unsupported_features_read_as_none() -> None:
