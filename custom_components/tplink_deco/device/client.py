@@ -5,10 +5,19 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers.device_registry import ChildDeviceInfo, DeviceInfo
+from homeassistant.helpers.device_registry import (
+    CONNECTION_NETWORK_MAC,
+    ChildDeviceInfo,
+    DeviceInfo,
+)
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from custom_components.tplink_deco.const import ATTRIBUTION, DOMAIN
+from custom_components.tplink_deco.const import (
+    ATTRIBUTION,
+    CONF_LINK_CLIENTS_BY_MAC,
+    DEFAULT_LINK_CLIENTS_BY_MAC,
+    DOMAIN,
+)
 from custom_components.tplink_deco.coordinator import TpLinkDecoDataUpdateCoordinator
 
 if TYPE_CHECKING:
@@ -34,9 +43,25 @@ class TpLinkDecoClientDevice(CoordinatorEntity[TpLinkDecoDataUpdateCoordinator])
 
     @property
     def device_info(self) -> ChildDeviceInfo | DeviceInfo | None:
-        """Return this client as a child device of the master Deco node."""
+        """
+        Return this client as a child device of the master Deco node.
+
+        With linking by MAC address on, the client is a main device that
+        carries its MAC address instead, so Home Assistant links it to the
+        devices other integrations register for the same hardware; it then
+        hangs from the master node through ``via_device_id``.
+        """
         name = self.client.name if self.client else None
         identifiers = {(DOMAIN, self._client_mac)}
+        if self._link_by_mac:
+            info = DeviceInfo(
+                connections={(CONNECTION_NETWORK_MAC, self._client_mac)},
+                identifiers=identifiers,
+                name=name,
+            )
+            if (master_device_id := self._master_device_id) is not None:
+                info.via_device_id = master_device_id
+            return info
         parent_device_id = self._parent_device_id
         if parent_device_id is None:
             return DeviceInfo(identifiers=identifiers, name=name)
@@ -63,6 +88,11 @@ class TpLinkDecoClientDevice(CoordinatorEntity[TpLinkDecoDataUpdateCoordinator])
         )
         if child is not None:
             return child.parent_device_id
+        return self._master_device_id
+
+    @property
+    def _master_device_id(self) -> str | None:
+        """Return the registry id of the master node, unless this is a node."""
         snapshot: TpLinkDecoSnapshot | None = self.coordinator.data
         if snapshot is None:
             return None
@@ -71,11 +101,17 @@ class TpLinkDecoClientDevice(CoordinatorEntity[TpLinkDecoDataUpdateCoordinator])
         master = next((n for n in snapshot.nodes if n.role == "master"), None)
         if master is None:
             return None
-        device = registry.async_get_device_by_identifier(
+        device = dr.async_get(self.hass).async_get_device_by_identifier(
             (DOMAIN, master.mac),
-            entry_id,
+            self.coordinator.config_entry.entry_id,
         )
         return device.id if device else None
+
+    @property
+    def _link_by_mac(self) -> bool:
+        """Return whether clients are linked to other devices by MAC address."""
+        data = self.coordinator.config_entry.data
+        return bool(data.get(CONF_LINK_CLIENTS_BY_MAC, DEFAULT_LINK_CLIENTS_BY_MAC))
 
     @property
     def available(self) -> bool:
