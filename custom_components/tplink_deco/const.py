@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from logging import Logger, getLogger
+from typing import Final
 
 LOGGER: Logger = getLogger(__package__)
 
@@ -24,5 +25,8 @@ UNAVAILABLE_GRACE_PERIOD_SECONDS = 600
 
 CONF_LINK_CLIENTS_BY_MAC = "link_clients_by_mac"
 DEFAULT_LINK_CLIENTS_BY_MAC = False
+CONF_APP_EMAIL: Final = "app_email"
+CONF_APP_PASSWORD: Final = "app_password"  # noqa: S105 -- config key name, not a secret
+DEFAULT_APP_SCAN_INTERVAL_SECONDS = 300
 
 SPEED_EMA_ALPHA = 0.4

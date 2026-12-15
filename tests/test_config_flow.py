@@ -336,3 +336,110 @@ async def test_reauth_rejects_a_different_router(hass: HomeAssistant) -> None:
     assert result["type"] == data_entry_flow.FlowResultType.ABORT
     assert result["reason"] == "unique_id_mismatch"
     assert entry.data[CONF_HOST] == USER_INPUT[CONF_HOST]
+
+
+APP_INPUT = {**USER_INPUT, "app_email": "owner@example.com", "app_password": "tplink"}
+_PATCH_SNAPSHOT = (
+    "custom_components.tplink_deco.config_flow.TpLinkDecoApiClient.get_snapshot"
+)
+_PATCH_APP_VALIDATE = (
+    "custom_components.tplink_deco.config_flow.TpLinkDecoAppApiClient.validate"
+)
+
+
+async def test_create_entry_with_app_credentials(hass: HomeAssistant) -> None:
+    """A TP-Link ID is checked against the app protocol and stored."""
+    result = await _start_flow(hass)
+    with (
+        patch(_PATCH_SNAPSHOT, return_value=None),
+        patch(_PATCH_APP_VALIDATE, return_value=None) as validate,
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], APP_INPUT
+        )
+    assert result["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
+    assert result["data"] == APP_INPUT
+    validate.assert_called_once()
+
+
+async def test_app_credentials_are_optional(hass: HomeAssistant) -> None:
+    """Without a TP-Link ID the app protocol is never contacted."""
+    result = await _start_flow(hass)
+    with (
+        patch(_PATCH_SNAPSHOT, return_value=None),
+        patch(_PATCH_APP_VALIDATE) as validate,
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], USER_INPUT
+        )
+    assert result["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
+    validate.assert_not_called()
+
+
+async def test_app_email_needs_a_password(hass: HomeAssistant) -> None:
+    """A TP-Link ID without its password is refused before contacting the router."""
+    result = await _start_flow(hass)
+    incomplete = {**USER_INPUT, "app_email": "owner@example.com"}
+    with (
+        patch(_PATCH_SNAPSHOT, return_value=None),
+        patch(_PATCH_APP_VALIDATE) as validate,
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], incomplete
+        )
+    assert result["errors"] == {"base": "app_auth"}
+    validate.assert_not_called()
+
+
+async def test_app_errors_show_their_own_messages(hass: HomeAssistant) -> None:
+    """Rejected or unreachable app logins get distinct errors."""
+    result = await _start_flow(hass)
+    with (
+        patch(_PATCH_SNAPSHOT, return_value=None),
+        patch(
+            _PATCH_APP_VALIDATE,
+            side_effect=TpLinkDecoApiClientAuthenticationError("bad"),
+        ),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], APP_INPUT
+        )
+    assert result["errors"] == {"base": "app_auth"}
+    with (
+        patch(_PATCH_SNAPSHOT, return_value=None),
+        patch(
+            _PATCH_APP_VALIDATE,
+            side_effect=TpLinkDecoApiClientCommunicationError("gone"),
+        ),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], APP_INPUT
+        )
+    assert result["errors"] == {"base": "app_connection"}
+
+
+async def test_reconfigure_keeps_stored_app_password_when_left_blank(
+    hass: HomeAssistant,
+) -> None:
+    """A blank TP-Link ID password keeps the one already stored."""
+    entry = MockConfigEntry(
+        domain=DOMAIN, unique_id=USER_INPUT[CONF_HOST], data=APP_INPUT
+    )
+    entry.add_to_hass(hass)
+    result = await entry.start_reconfigure_flow(hass)
+    updated = {
+        key: value
+        for key, value in APP_INPUT.items()
+        if key not in {CONF_PASSWORD, "app_password"}
+    }
+    with (
+        patch(_PATCH_SNAPSHOT, return_value=None),
+        patch(_PATCH_APP_VALIDATE, return_value=None),
+        patch("custom_components.tplink_deco.async_setup_entry", return_value=True),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], updated
+        )
+        await hass.async_block_till_done()
+    assert result["type"] == data_entry_flow.FlowResultType.ABORT
+    assert entry.data["app_password"] == APP_INPUT["app_password"]

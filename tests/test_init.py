@@ -29,7 +29,10 @@ from pytest_homeassistant.common import (
 from custom_components.tplink_deco import (
     async_remove_config_entry_device,
 )
-from custom_components.tplink_deco.api import TpLinkDecoSnapshot
+from custom_components.tplink_deco.api import TpLinkDecoAppSnapshot, TpLinkDecoSnapshot
+from custom_components.tplink_deco.api.errors import (
+    TpLinkDecoApiClientCommunicationError,
+)
 from custom_components.tplink_deco.const import CONF_LINK_CLIENTS_BY_MAC, DOMAIN
 
 from .factories import make_client, make_node
@@ -610,5 +613,87 @@ async def test_setup_drops_the_removed_link_devices_option(
         assert node is not None
         assert (CONNECTION_NETWORK_MAC, node_mac.lower()) in node.connections
 
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()
+
+
+def _app_entry() -> MockConfigEntry:
+    return MockConfigEntry(
+        domain=DOMAIN,
+        data={
+            CONF_HOST: "192.168.0.1",
+            CONF_USERNAME: "admin",
+            CONF_PASSWORD: "secret",
+            "app_email": "owner@example.com",
+            "app_password": "tplink",
+        },
+        unique_id="192.168.0.1",
+    )
+
+
+async def test_setup_without_tplink_id_skips_the_app_protocol(
+    hass: HomeAssistant,
+    snapshot: TpLinkDecoSnapshot,
+) -> None:
+    """Entries without a TP-Link ID keep working with the web API only."""
+    entry = _setup_entry()
+    entry.add_to_hass(hass)
+    with (
+        patch("custom_components.tplink_deco.TpLinkDecoApiClient") as client_class,
+        patch("custom_components.tplink_deco.TpLinkDecoAppApiClient") as app_class,
+    ):
+        client_class.return_value.get_snapshot.return_value = snapshot
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        assert entry.runtime_data.app_coordinator is None
+        app_class.assert_not_called()
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()
+
+
+async def test_setup_with_tplink_id_polls_the_app_protocol(
+    hass: HomeAssistant,
+    snapshot: TpLinkDecoSnapshot,
+) -> None:
+    """A TP-Link ID adds a coordinator for the app-only settings."""
+    entry = _app_entry()
+    entry.add_to_hass(hass)
+    app_snapshot = TpLinkDecoAppSnapshot(beamforming=True)
+    with (
+        patch("custom_components.tplink_deco.TpLinkDecoApiClient") as client_class,
+        patch("custom_components.tplink_deco.TpLinkDecoAppApiClient") as app_class,
+    ):
+        client_class.return_value.get_snapshot.return_value = snapshot
+        app_class.return_value.get_snapshot.return_value = app_snapshot
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        assert app_class.call_args.kwargs["email"] == "owner@example.com"
+        app_coordinator = entry.runtime_data.app_coordinator
+        assert app_coordinator is not None
+        assert app_coordinator.data == app_snapshot
+        assert app_coordinator.update_interval == timedelta(minutes=5)
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()
+
+
+async def test_setup_survives_an_unreachable_app_protocol(
+    hass: HomeAssistant,
+    snapshot: TpLinkDecoSnapshot,
+) -> None:
+    """A failing TMP login leaves the web-API entities working."""
+    entry = _app_entry()
+    entry.add_to_hass(hass)
+    with (
+        patch("custom_components.tplink_deco.TpLinkDecoApiClient") as client_class,
+        patch("custom_components.tplink_deco.TpLinkDecoAppApiClient") as app_class,
+    ):
+        client_class.return_value.get_snapshot.return_value = snapshot
+        app_class.return_value.get_snapshot.side_effect = (
+            TpLinkDecoApiClientCommunicationError("gone")
+        )
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        assert entry.state is ConfigEntryState.LOADED
+        assert entry.runtime_data.app_coordinator.last_update_success is False
         assert await hass.config_entries.async_unload(entry.entry_id)
         await hass.async_block_till_done()
