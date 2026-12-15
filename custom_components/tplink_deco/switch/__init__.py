@@ -19,6 +19,9 @@ from .deco_beamforming import TpLinkDecoDecoBeamformingSwitch
 from .deco_client_isolation import TpLinkDecoDecoClientIsolationSwitch
 from .deco_eco_mode import TpLinkDecoDecoEcoModeSwitch
 from .deco_intrusion_prevention import TpLinkDecoDecoIntrusionPreventionSwitch
+from .deco_iot_band_2g import TpLinkDecoDecoIotBand2gSwitch
+from .deco_iot_band_5g import TpLinkDecoDecoIotBand5gSwitch
+from .deco_iot_network import TpLinkDecoDecoIotNetworkSwitch
 from .deco_iot_protection import TpLinkDecoDecoIotProtectionSwitch
 from .deco_led import TpLinkDecoDecoLedSwitch
 from .deco_led_night_mode import TpLinkDecoDecoLedNightModeSwitch
@@ -53,6 +56,9 @@ SWITCHES = (
     TpLinkDecoDecoUpnpSwitch,
     TpLinkDecoDecoSipAlgSwitch,
     TpLinkDecoDecoSmartDhcpSwitch,
+    TpLinkDecoDecoIotNetworkSwitch,
+    TpLinkDecoDecoIotBand2gSwitch,
+    TpLinkDecoDecoIotBand5gSwitch,
 )
 
 

@@ -141,6 +141,7 @@ one appears only if your model offers the setting.
 | Automatic firmware updates, Scheduled reboot | Switch | Maintenance on the schedule set in the app |
 | Antivirus, Web protection, IoT protection, Intrusion prevention | Switch | HomeShield security |
 | UPnP, SIP ALG, Smart DHCP | Switch | Router-mode options |
+| IoT network, IoT network 2.4 GHz, IoT network 5 GHz | Switch | Turn the separate network for smart-home devices on or off, or choose its bands. Devices join it by connecting to its Wi-Fi name; the router cannot move them |
 | QoS mode | Select | Which kind of traffic gets priority |
 | Antenna coverage | Select | Automatic, same floor or across floors |
 | Scan network quality | Button | Check the channels for interference |
