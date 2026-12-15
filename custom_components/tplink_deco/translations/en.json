@@ -63,11 +63,13 @@
                     "username": "Username",
                     "password": "Password",
                     "scan_interval": "Update interval",
-                    "timeout": "Request timeout"
+                    "timeout": "Request timeout",
+                    "link_clients_by_mac": "Link clients to other integrations' devices"
                 },
                 "data_description": {
                     "scan_interval": "How often Home Assistant polls the router, in seconds. Larger networks take longer to answer, so raise this value if updates overlap with each other.",
-                    "timeout": "How long, in seconds, to wait for each router response before giving up. Raise it on networks with many connected clients."
+                    "timeout": "How long, in seconds, to wait for each router response before giving up. Raise it on networks with many connected clients.",
+                    "link_clients_by_mac": "Each connected device is registered with its MAC address, so Home Assistant links it to the device another integration (WiZ, Shelly, ESPHome...) registers for the same hardware. Clients then hang from the main Deco instead of being nested under it."
                 }
             },
             "reauth_confirm": {
@@ -78,11 +80,13 @@
                     "username": "Username",
                     "password": "Password",
                     "scan_interval": "Update interval",
-                    "timeout": "Request timeout"
+                    "timeout": "Request timeout",
+                    "link_clients_by_mac": "Link clients to other integrations' devices"
                 },
                 "data_description": {
                     "scan_interval": "How often Home Assistant polls the router, in seconds. Larger networks take longer to answer, so raise this value if updates overlap with each other.",
-                    "timeout": "How long, in seconds, to wait for each router response before giving up. Raise it on networks with many connected clients."
+                    "timeout": "How long, in seconds, to wait for each router response before giving up. Raise it on networks with many connected clients.",
+                    "link_clients_by_mac": "Each connected device is registered with its MAC address, so Home Assistant links it to the device another integration (WiZ, Shelly, ESPHome...) registers for the same hardware. Clients then hang from the main Deco instead of being nested under it."
                 }
             },
             "reconfigure": {
@@ -91,12 +95,14 @@
                     "username": "Username",
                     "password": "Password",
                     "scan_interval": "Update interval",
-                    "timeout": "Request timeout"
+                    "timeout": "Request timeout",
+                    "link_clients_by_mac": "Link clients to other integrations' devices"
                 },
                 "data_description": {
                     "password": "Leave blank to keep the current password.",
                     "scan_interval": "How often Home Assistant polls the router, in seconds. Larger networks take longer to answer, so raise this value if updates overlap with each other.",
-                    "timeout": "How long, in seconds, to wait for each router response before giving up. Raise it on networks with many connected clients."
+                    "timeout": "How long, in seconds, to wait for each router response before giving up. Raise it on networks with many connected clients.",
+                    "link_clients_by_mac": "Each connected device is registered with its MAC address, so Home Assistant links it to the device another integration (WiZ, Shelly, ESPHome...) registers for the same hardware. Clients then hang from the main Deco instead of being nested under it."
                 }
             }
         },

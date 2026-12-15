@@ -17,6 +17,7 @@ from homeassistant.loader import async_get_loaded_integration
 
 from .api import TpLinkDecoApiClient
 from .card_registration import TpLinkDecoCardRegistration
+from .client_mac_linking import TpLinkDecoClientMacLinking
 from .const import (
     DEFAULT_SCAN_INTERVAL_SECONDS,
     DEFAULT_TIMEOUT_SECONDS,
@@ -75,6 +76,7 @@ async def async_setup_entry(
     await coordinator.async_config_entry_first_refresh()
 
     TpLinkDecoNodeRegistration(hass, entry).register(coordinator.data.nodes)
+    TpLinkDecoClientMacLinking(hass, entry).prepare()
     device_registry_sync = TpLinkDecoDeviceRegistrySync(hass, entry)
     entry.async_on_unload(
         coordinator.async_add_listener(

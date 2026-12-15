@@ -7,10 +7,15 @@ from unittest.mock import MagicMock
 
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC
+from homeassistant.helpers.typing import Undefined
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.tplink_deco.api import TpLinkDecoSnapshot
-from custom_components.tplink_deco.const import DOMAIN, MANUFACTURER
+from custom_components.tplink_deco.const import (
+    CONF_LINK_CLIENTS_BY_MAC,
+    DOMAIN,
+    MANUFACTURER,
+)
 from custom_components.tplink_deco.device import (
     TpLinkDecoClientDevice,
     TpLinkDecoDecoDevice,
@@ -27,11 +32,13 @@ def _coordinator(
     snapshot: TpLinkDecoSnapshot | None,
     *,
     entry_id: str = "entry",
+    data: dict[str, object] | None = None,
 ) -> MagicMock:
     mock = MagicMock()
     mock.data = snapshot
     mock.last_update_success = True
     mock.config_entry.entry_id = entry_id
+    mock.config_entry.data = data or {}
     return mock
 
 
@@ -42,7 +49,7 @@ def _client_device_in_hass(
     entry: MockConfigEntry,
 ) -> TpLinkDecoClientDevice:
     device = TpLinkDecoClientDevice(
-        _coordinator(snapshot, entry_id=entry.entry_id),
+        _coordinator(snapshot, entry_id=entry.entry_id, data=dict(entry.data)),
         client,
     )
     device.hass = hass
@@ -67,6 +74,45 @@ async def test_client_device_info_links_to_master(hass: HomeAssistant) -> None:
     assert info.identifiers == {(DOMAIN, client.mac)}
     assert info.parent_device_id == master_device.id
     assert info.name == "Phone"
+
+
+async def test_client_device_info_links_by_mac_when_enabled(
+    hass: HomeAssistant,
+) -> None:
+    """With MAC linking on, a client is a main device carrying its MAC."""
+    entry = MockConfigEntry(domain=DOMAIN, data={CONF_LINK_CLIENTS_BY_MAC: True})
+    entry.add_to_hass(hass)
+    client = make_client(mac="AA:11:22:33:44:55", name="Bulb")
+    master = make_node(mac="DD:EE:FF:00:11:22", role="master")
+    master_device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, master.mac)},
+    )
+    snapshot = TpLinkDecoSnapshot(clients=[client], nodes=[master], performance=None)
+    device = _client_device_in_hass(hass, snapshot, client, entry)
+
+    info = device.device_info
+    assert isinstance(info, dr.DeviceInfo)
+    assert info.identifiers == {(DOMAIN, client.mac)}
+    assert info.connections == {(CONNECTION_NETWORK_MAC, client.mac)}
+    assert info.via_device_id == master_device.id
+    assert info.name == "Bulb"
+
+
+async def test_client_device_info_links_by_mac_without_master(
+    hass: HomeAssistant,
+) -> None:
+    """With MAC linking on and no master registered, the MAC is still carried."""
+    entry = MockConfigEntry(domain=DOMAIN, data={CONF_LINK_CLIENTS_BY_MAC: True})
+    entry.add_to_hass(hass)
+    client = make_client(mac="AA:11:22:33:44:55")
+    snapshot = TpLinkDecoSnapshot(clients=[client], nodes=[], performance=None)
+    device = _client_device_in_hass(hass, snapshot, client, entry)
+
+    info = device.device_info
+    assert isinstance(info, dr.DeviceInfo)
+    assert info.connections == {(CONNECTION_NETWORK_MAC, client.mac)}
+    assert info.via_device_id is Undefined
 
 
 async def test_client_device_info_keeps_parent_after_master_change(

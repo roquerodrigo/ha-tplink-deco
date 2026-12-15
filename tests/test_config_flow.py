@@ -22,6 +22,7 @@ from custom_components.tplink_deco.api.errors import (
     TpLinkDecoApiClientError,
 )
 from custom_components.tplink_deco.const import (
+    CONF_LINK_CLIENTS_BY_MAC,
     DEFAULT_SCAN_INTERVAL_SECONDS,
     DEFAULT_TIMEOUT_SECONDS,
     DOMAIN,
@@ -38,6 +39,7 @@ USER_INPUT = {
     CONF_PASSWORD: "secret",
     CONF_SCAN_INTERVAL: DEFAULT_SCAN_INTERVAL_SECONDS,
     CONF_TIMEOUT: DEFAULT_TIMEOUT_SECONDS,
+    CONF_LINK_CLIENTS_BY_MAC: False,
 }
 
 
@@ -87,6 +89,7 @@ async def test_create_entry_defaults_polling_fields(hass: HomeAssistant) -> None
         )
     assert result["data"][CONF_SCAN_INTERVAL] == DEFAULT_SCAN_INTERVAL_SECONDS
     assert result["data"][CONF_TIMEOUT] == DEFAULT_TIMEOUT_SECONDS
+    assert result["data"][CONF_LINK_CLIENTS_BY_MAC] is False
 
 
 async def test_auth_error_shows_form_with_error(hass: HomeAssistant) -> None:
@@ -160,6 +163,27 @@ async def test_reconfigure_updates_polling_fields(
     assert result["type"] == data_entry_flow.FlowResultType.ABORT
     assert entry.data[CONF_SCAN_INTERVAL] == 60
     assert entry.data[CONF_TIMEOUT] == 45
+
+
+async def test_reconfigure_turns_on_linking_clients_by_mac(
+    hass: HomeAssistant,
+    snapshot: TpLinkDecoSnapshot,
+) -> None:
+    """Reconfigure flow stores the choice to link clients by MAC address."""
+    entry = _existing_entry(hass)
+    result = await entry.start_reconfigure_flow(hass)
+
+    updated = {**USER_INPUT, CONF_LINK_CLIENTS_BY_MAC: True}
+    with patch(
+        "custom_components.tplink_deco.config_flow.TpLinkDecoApiClient.get_snapshot",
+        return_value=snapshot,
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], updated
+        )
+        await hass.async_block_till_done()
+    assert result["type"] == data_entry_flow.FlowResultType.ABORT
+    assert entry.data[CONF_LINK_CLIENTS_BY_MAC] is True
 
 
 async def test_reconfigure_keeps_stored_password_when_left_blank(

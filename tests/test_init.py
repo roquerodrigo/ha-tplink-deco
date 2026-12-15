@@ -16,8 +16,10 @@ from homeassistant.const import (
     CONF_TIMEOUT,
     CONF_USERNAME,
 )
+from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import label_registry as lr
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC
 from pytest_homeassistant.common import (
     MockConfigEntry,
@@ -28,7 +30,7 @@ from custom_components.tplink_deco import (
     async_remove_config_entry_device,
 )
 from custom_components.tplink_deco.api import TpLinkDecoSnapshot
-from custom_components.tplink_deco.const import DOMAIN
+from custom_components.tplink_deco.const import CONF_LINK_CLIENTS_BY_MAC, DOMAIN
 
 from .factories import make_client, make_node
 
@@ -116,14 +118,17 @@ def _refused_entities(caplog: pytest.LogCaptureFixture) -> list[str]:
     ]
 
 
-def _setup_entry() -> MockConfigEntry:
+def _setup_entry(*, link_clients_by_mac: bool = False) -> MockConfigEntry:
+    data: dict[str, object] = {
+        CONF_HOST: "192.168.0.1",
+        CONF_USERNAME: "admin",
+        CONF_PASSWORD: "secret",
+    }
+    if link_clients_by_mac:
+        data[CONF_LINK_CLIENTS_BY_MAC] = True
     return MockConfigEntry(
         domain=DOMAIN,
-        data={
-            CONF_HOST: "192.168.0.1",
-            CONF_USERNAME: "admin",
-            CONF_PASSWORD: "secret",
-        },
+        data=data,
         unique_id="192.168.0.1",
     )
 
@@ -443,6 +448,128 @@ async def test_client_absent_at_startup_is_converted_when_it_returns(
         assert converted is not None
         assert converted.id == client.id
         assert converted.parent_device_id == node.id
+        assert not _refused_entities(caplog)
+
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()
+
+
+async def test_setup_links_nested_clients_by_mac_when_enabled(
+    hass: HomeAssistant,
+    snapshot: TpLinkDecoSnapshot,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """
+    Turning MAC linking on turns nested clients into linkable main devices.
+
+    The name, area and labels the user gave the client are kept, its entities
+    keep their ids and move to the new device, and a device of another
+    integration with the same MAC address becomes linked to it.
+    """
+    entry = _setup_entry(link_clients_by_mac=True)
+    entry.add_to_hass(hass)
+    registry = dr.async_get(hass)
+    master_device = registry.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, snapshot.nodes[0].mac)},
+    )
+    client_mac = snapshot.clients[0].mac
+    child = registry.async_get_or_create_child(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, client_mac)},
+        name="Bulb",
+        parent_device_id=master_device.id,
+    )
+    area = ar.async_get(hass).async_create("Office")
+    label = lr.async_get(hass).async_create("Lights")
+    registry.async_update_child_device(
+        child.id,
+        area_id=area.id,
+        labels={label.label_id},
+        name_by_user="Desk bulb",
+    )
+    entities = er.async_get(hass)
+    tracker = entities.async_get_or_create(
+        "device_tracker",
+        DOMAIN,
+        f"{client_mac}_tracker",
+        config_entry=entry,
+        device_id=child.id,
+    )
+    other_entry = MockConfigEntry(domain="wiz")
+    other_entry.add_to_hass(hass)
+    other_device = registry.async_get_or_create(
+        config_entry_id=other_entry.entry_id,
+        connections={(CONNECTION_NETWORK_MAC, client_mac)},
+    )
+
+    with patch("custom_components.tplink_deco.TpLinkDecoApiClient") as client_class:
+        client_class.return_value.get_snapshot.return_value = snapshot
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+        assert (
+            registry.async_get_child_device_by_identifier(
+                (DOMAIN, client_mac), entry.entry_id
+            )
+            is None
+        )
+        device = registry.async_get_device_by_identifier(
+            (DOMAIN, client_mac), entry.entry_id
+        )
+        assert device is not None
+        assert (CONNECTION_NETWORK_MAC, dr.format_mac(client_mac)) in (
+            device.connections
+        )
+        assert device.via_device_id == master_device.id
+        assert device.name_by_user == "Desk bulb"
+        assert device.area_id == area.id
+        assert device.labels == {label.label_id}
+        tracker_after = entities.async_get(tracker.entity_id)
+        assert tracker_after is not None
+        assert tracker_after.device_id == device.id
+        linked = registry.async_get_devices(connections=device.connections)
+        assert other_device.id in {linked_device.id for linked_device in linked}
+        assert not _refused_entities(caplog)
+
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()
+
+
+async def test_setup_nests_linked_clients_again_when_disabled(
+    hass: HomeAssistant,
+    snapshot: TpLinkDecoSnapshot,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Turning MAC linking off nests the client again, dropping its MAC."""
+    entry = _setup_entry()
+    entry.add_to_hass(hass)
+    master_device = dr.DeviceEntry(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, snapshot.nodes[0].mac)},
+    )
+    client_mac = snapshot.clients[0].mac
+    linked = dr.DeviceEntry(
+        config_entry_id=entry.entry_id,
+        connections={(CONNECTION_NETWORK_MAC, client_mac.lower())},
+        identifiers={(DOMAIN, client_mac)},
+        via_device_id=master_device.id,
+    )
+    registry = mock_device_registry(
+        hass, {master_device.id: master_device, linked.id: linked}
+    )
+
+    with patch("custom_components.tplink_deco.TpLinkDecoApiClient") as client_class:
+        client_class.return_value.get_snapshot.return_value = snapshot
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+        nested = registry.async_get_child_device_by_identifier(
+            (DOMAIN, client_mac), entry.entry_id
+        )
+        assert nested is not None
+        assert nested.id == linked.id
+        assert nested.parent_device_id == master_device.id
         assert not _refused_entities(caplog)
 
         assert await hass.config_entries.async_unload(entry.entry_id)
