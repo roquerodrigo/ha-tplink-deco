@@ -53,6 +53,56 @@
             "total_upload": {
                 "name": "Velocidade Total de Upload"
             }
+        },
+        "switch": {
+            "led": {
+                "name": "LEDs"
+            },
+            "led_night_mode": {
+                "name": "Modo noturno dos LEDs"
+            },
+            "eco_mode": {
+                "name": "Modo eco"
+            },
+            "wifi_schedule": {
+                "name": "Agenda do Wi-Fi"
+            },
+            "beamforming": {
+                "name": "Beamforming"
+            },
+            "ofdma": {
+                "name": "OFDMA"
+            },
+            "client_isolation": {
+                "name": "Isolamento de clientes"
+            },
+            "auto_update": {
+                "name": "Atualizações automáticas de firmware"
+            },
+            "reboot_schedule": {
+                "name": "Reinicialização agendada"
+            },
+            "antivirus": {
+                "name": "Antivírus"
+            },
+            "web_protection": {
+                "name": "Proteção web"
+            },
+            "iot_protection": {
+                "name": "Proteção IoT"
+            },
+            "intrusion_prevention": {
+                "name": "Prevenção de intrusões"
+            },
+            "upnp": {
+                "name": "UPnP"
+            },
+            "sip_alg": {
+                "name": "SIP ALG"
+            },
+            "smart_dhcp": {
+                "name": "DHCP inteligente"
+            }
         }
     },
     "config": {
