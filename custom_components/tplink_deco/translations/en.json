@@ -52,6 +52,149 @@
             },
             "total_upload": {
                 "name": "Total Upload Speed"
+            },
+            "channel_quality": {
+                "name": "Channel quality",
+                "state": {
+                    "optimal": "Optimal",
+                    "optimizable": "Can be improved",
+                    "optimizing": "Optimizing",
+                    "checking": "Checking",
+                    "waiting": "Waiting",
+                    "abort": "Aborted",
+                    "unknown": "Unknown"
+                }
+            },
+            "channel_2g": {
+                "name": "2.4 GHz channel"
+            },
+            "channel_5g": {
+                "name": "5 GHz channel"
+            },
+            "channel_width_2g": {
+                "name": "2.4 GHz channel width"
+            },
+            "channel_width_5g": {
+                "name": "5 GHz channel width"
+            },
+            "node_clients": {
+                "name": "Connected clients"
+            },
+            "deco": {
+                "name": "Deco"
+            },
+            "signal": {
+                "name": "Signal"
+            }
+        },
+        "switch": {
+            "led": {
+                "name": "LEDs"
+            },
+            "led_night_mode": {
+                "name": "LED night mode"
+            },
+            "eco_mode": {
+                "name": "Eco mode"
+            },
+            "wifi_schedule": {
+                "name": "Wi-Fi schedule"
+            },
+            "beamforming": {
+                "name": "Beamforming"
+            },
+            "ofdma": {
+                "name": "OFDMA"
+            },
+            "client_isolation": {
+                "name": "Client isolation"
+            },
+            "auto_update": {
+                "name": "Automatic firmware updates"
+            },
+            "reboot_schedule": {
+                "name": "Scheduled reboot"
+            },
+            "antivirus": {
+                "name": "Antivirus"
+            },
+            "web_protection": {
+                "name": "Web protection"
+            },
+            "iot_protection": {
+                "name": "IoT protection"
+            },
+            "intrusion_prevention": {
+                "name": "Intrusion prevention"
+            },
+            "upnp": {
+                "name": "UPnP"
+            },
+            "sip_alg": {
+                "name": "SIP ALG"
+            },
+            "smart_dhcp": {
+                "name": "Smart DHCP"
+            },
+            "client_mesh": {
+                "name": "Mesh roaming"
+            },
+            "iot_network": {
+                "name": "IoT network"
+            },
+            "iot_band_2g": {
+                "name": "IoT network 2.4 GHz"
+            },
+            "iot_band_5g": {
+                "name": "IoT network 5 GHz"
+            }
+        },
+        "select": {
+            "qos_mode": {
+                "name": "QoS mode",
+                "state": {
+                    "fair": "Balanced",
+                    "game": "Gaming",
+                    "media": "Media",
+                    "surf": "Browsing",
+                    "chat": "Chat",
+                    "streaming_media": "Streaming",
+                    "online_conference": "Video calls",
+                    "social": "Social media"
+                }
+            },
+            "coverage_type": {
+                "name": "Antenna coverage",
+                "state": {
+                    "auto": "Automatic",
+                    "horizontal": "Same floor",
+                    "vertical": "Across floors"
+                }
+            },
+            "preferred_deco": {
+                "name": "Preferred Deco",
+                "state": {
+                    "auto": "Automatic"
+                }
+            }
+        },
+        "button": {
+            "network_scan": {
+                "name": "Scan network quality"
+            },
+            "optimize_channels": {
+                "name": "Optimize channels"
+            },
+            "reboot": {
+                "name": "Reboot"
+            },
+            "wps": {
+                "name": "Start WPS"
+            }
+        },
+        "update": {
+            "firmware": {
+                "name": "Firmware"
             }
         }
     },
@@ -63,11 +206,14 @@
                     "username": "Username",
                     "password": "Password",
                     "scan_interval": "Update interval",
-                    "timeout": "Request timeout"
+                    "timeout": "Request timeout",
+                    "app_email": "TP-Link ID e-mail (optional)",
+                    "app_password": "TP-Link ID password"
                 },
                 "data_description": {
                     "scan_interval": "How often Home Assistant polls the router, in seconds. Larger networks take longer to answer, so raise this value if updates overlap with each other.",
-                    "timeout": "How long, in seconds, to wait for each router response before giving up. Raise it on networks with many connected clients."
+                    "timeout": "How long, in seconds, to wait for each router response before giving up. Raise it on networks with many connected clients.",
+                    "app_email": "The TP-Link ID that owns the mesh, as in the Deco app. It unlocks the settings the router only offers to the app: LEDs, eco mode, Wi-Fi schedule, channel optimization, firmware updates, QoS, HomeShield and more. Leave it empty to use the web API only."
                 }
             },
             "reauth_confirm": {
@@ -78,11 +224,14 @@
                     "username": "Username",
                     "password": "Password",
                     "scan_interval": "Update interval",
-                    "timeout": "Request timeout"
+                    "timeout": "Request timeout",
+                    "app_email": "TP-Link ID e-mail (optional)",
+                    "app_password": "TP-Link ID password"
                 },
                 "data_description": {
                     "scan_interval": "How often Home Assistant polls the router, in seconds. Larger networks take longer to answer, so raise this value if updates overlap with each other.",
-                    "timeout": "How long, in seconds, to wait for each router response before giving up. Raise it on networks with many connected clients."
+                    "timeout": "How long, in seconds, to wait for each router response before giving up. Raise it on networks with many connected clients.",
+                    "app_email": "The TP-Link ID that owns the mesh, as in the Deco app. It unlocks the settings the router only offers to the app: LEDs, eco mode, Wi-Fi schedule, channel optimization, firmware updates, QoS, HomeShield and more. Leave it empty to use the web API only."
                 }
             },
             "reconfigure": {
@@ -91,19 +240,24 @@
                     "username": "Username",
                     "password": "Password",
                     "scan_interval": "Update interval",
-                    "timeout": "Request timeout"
+                    "timeout": "Request timeout",
+                    "app_email": "TP-Link ID e-mail (optional)",
+                    "app_password": "TP-Link ID password"
                 },
                 "data_description": {
                     "password": "Leave blank to keep the current password.",
                     "scan_interval": "How often Home Assistant polls the router, in seconds. Larger networks take longer to answer, so raise this value if updates overlap with each other.",
-                    "timeout": "How long, in seconds, to wait for each router response before giving up. Raise it on networks with many connected clients."
+                    "timeout": "How long, in seconds, to wait for each router response before giving up. Raise it on networks with many connected clients.",
+                    "app_email": "The TP-Link ID that owns the mesh, as in the Deco app. It unlocks the settings the router only offers to the app: LEDs, eco mode, Wi-Fi schedule, channel optimization, firmware updates, QoS, HomeShield and more. Leave it empty to use the web API only."
                 }
             }
         },
         "error": {
             "auth": "Username or password is incorrect.",
             "connection": "Unable to connect to the router.",
-            "unknown": "Unknown error occurred."
+            "unknown": "Unknown error occurred.",
+            "app_auth": "The router rejected the TP-Link ID e-mail or password. Too many attempts lock the account for a while.",
+            "app_connection": "Could not reach the router's app service (TCP port 20001)."
         },
         "abort": {
             "already_configured": "This router is already configured.",

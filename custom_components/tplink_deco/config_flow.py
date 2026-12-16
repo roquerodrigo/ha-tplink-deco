@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import NotRequired, TypedDict, cast
+from typing import TYPE_CHECKING, NotRequired, TypedDict, cast
 
 import probatio
 from homeassistant import config_entries
@@ -16,13 +16,15 @@ from homeassistant.const import (
 )
 from homeassistant.helpers import selector
 
-from .api import TpLinkDecoApiClient
+from .api import TpLinkDecoApiClient, TpLinkDecoAppApiClient
 from .api.errors import (
     TpLinkDecoApiClientAuthenticationError,
     TpLinkDecoApiClientCommunicationError,
     TpLinkDecoApiClientError,
 )
 from .const import (
+    CONF_APP_EMAIL,
+    CONF_APP_PASSWORD,
     DEFAULT_SCAN_INTERVAL_SECONDS,
     DEFAULT_TIMEOUT_SECONDS,
     DOMAIN,
@@ -32,6 +34,9 @@ from .const import (
     MIN_SCAN_INTERVAL_SECONDS,
     MIN_TIMEOUT_SECONDS,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 
 class TpLinkDecoUserInput(TypedDict):
@@ -48,6 +53,8 @@ class TpLinkDecoUserInput(TypedDict):
     password: str
     scan_interval: NotRequired[int]
     timeout: NotRequired[int]
+    app_email: NotRequired[str]
+    app_password: NotRequired[str]
 
 
 class TpLinkDecoFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
@@ -123,9 +130,11 @@ class TpLinkDecoFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         entry = self._get_reconfigure_entry()
         _errors: dict[str, str] = {}
         if user_input is not None:
-            if not user_input.get(CONF_PASSWORD):
-                user_input = {**user_input, CONF_PASSWORD: entry.data[CONF_PASSWORD]}
-            _errors = await self._validate(user_input)
+            user_input = _keep_stored_passwords(user_input, entry.data)
+            if _same_router_login(user_input, entry.data):
+                _errors = await self._validate_app(user_input)
+            else:
+                _errors = await self._validate(user_input)
             if not _errors:
                 return self.async_update_reload_and_abort(
                     entry,
@@ -160,6 +169,30 @@ class TpLinkDecoFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         except TpLinkDecoApiClientError:
             LOGGER.exception("Failed to validate the router credentials")
             return {"base": "unknown"}
+        return await self._validate_app(user_input)
+
+    async def _validate_app(self, user_input: TpLinkDecoUserInput) -> dict[str, str]:
+        """Check the optional TP-Link ID against the Deco app protocol."""
+        email = user_input.get(CONF_APP_EMAIL)
+        if not email:
+            return {}
+        password = user_input.get(CONF_APP_PASSWORD)
+        if not password:
+            return {"base": "app_auth"}
+        client = TpLinkDecoAppApiClient(
+            host=user_input[CONF_HOST],
+            email=email,
+            password=password,
+            timeout=float(user_input.get(CONF_TIMEOUT, DEFAULT_TIMEOUT_SECONDS)),
+        )
+        try:
+            await self.hass.async_add_executor_job(client.validate)
+        except TpLinkDecoApiClientAuthenticationError as exception:
+            LOGGER.warning("Failed to log in with the TP-Link ID: %s", exception)
+            return {"base": "app_auth"}
+        except TpLinkDecoApiClientError as exception:
+            LOGGER.error("Failed to reach the router over TMP: %s", exception)
+            return {"base": "app_connection"}
         return {}
 
     @staticmethod
@@ -194,6 +227,19 @@ class TpLinkDecoFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                     ),
                 ),
                 password_marker(CONF_PASSWORD): selector.TextSelector(
+                    selector.TextSelectorConfig(
+                        type=selector.TextSelectorType.PASSWORD,
+                    ),
+                ),
+                probatio.Optional(
+                    CONF_APP_EMAIL,
+                    description={"suggested_value": prefill.get(CONF_APP_EMAIL)},
+                ): selector.TextSelector(
+                    selector.TextSelectorConfig(
+                        type=selector.TextSelectorType.EMAIL,
+                    ),
+                ),
+                probatio.Optional(CONF_APP_PASSWORD): selector.TextSelector(
                     selector.TextSelectorConfig(
                         type=selector.TextSelectorType.PASSWORD,
                     ),
@@ -243,3 +289,32 @@ class TpLinkDecoFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             timeout=timeout,
         )
         client.get_snapshot()
+
+
+def _keep_stored_passwords(
+    user_input: TpLinkDecoUserInput,
+    stored: Mapping[str, str],
+) -> TpLinkDecoUserInput:
+    """Treat blank password fields as "keep the stored one"."""
+    merged = dict(user_input)
+    for key in (CONF_PASSWORD, CONF_APP_PASSWORD):
+        if not merged.get(key) and stored.get(key):
+            merged[key] = stored[key]
+    return cast("TpLinkDecoUserInput", merged)
+
+
+def _same_router_login(
+    user_input: TpLinkDecoUserInput,
+    stored: Mapping[str, str],
+) -> bool:
+    """
+    Return whether the router address and credentials are the stored ones.
+
+    The Deco allows one web session per account, so logging in again from the
+    flow would collide with the running integration's session; credentials
+    that are already in use need no second check.
+    """
+    return all(
+        user_input.get(key) == stored.get(key)
+        for key in (CONF_HOST, CONF_USERNAME, CONF_PASSWORD)
+    )

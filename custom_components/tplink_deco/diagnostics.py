@@ -7,13 +7,17 @@ from typing import TYPE_CHECKING, TypedDict, cast
 from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.const import CONF_PASSWORD
 
+from .const import CONF_APP_EMAIL, CONF_APP_PASSWORD
+
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
     from .data import TpLinkDecoConfigEntry
 
 
-TO_REDACT: frozenset[str] = frozenset({CONF_PASSWORD})
+TO_REDACT: frozenset[str] = frozenset(
+    {CONF_PASSWORD, CONF_APP_EMAIL, CONF_APP_PASSWORD}
+)
 
 
 class TpLinkDecoEntryDiagnostics(TypedDict):
