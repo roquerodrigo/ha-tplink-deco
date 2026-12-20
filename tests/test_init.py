@@ -462,8 +462,8 @@ async def test_setup_links_nested_clients_by_mac_when_enabled(
     """
     Turning MAC linking on turns nested clients into linkable main devices.
 
-    The name, area and labels the user gave the client are kept, its entities
-    keep their ids and move to the new device, and a device of another
+    The device id, name, area, labels and disabled state the user gave the
+    client are kept, its entities keep their ids, and a device of another
     integration with the same MAC address becomes linked to it.
     """
     entry = _setup_entry(link_clients_by_mac=True)
@@ -485,6 +485,7 @@ async def test_setup_links_nested_clients_by_mac_when_enabled(
     registry.async_update_child_device(
         child.id,
         area_id=area.id,
+        disabled_by=dr.DeviceEntryDisabler.USER,
         labels={label.label_id},
         name_by_user="Desk bulb",
     )
@@ -495,6 +496,7 @@ async def test_setup_links_nested_clients_by_mac_when_enabled(
         f"{client_mac}_tracker",
         config_entry=entry,
         device_id=child.id,
+        disabled_by=er.RegistryEntryDisabler.DEVICE,
     )
     other_entry = MockConfigEntry(domain="wiz")
     other_entry.add_to_hass(hass)
@@ -521,13 +523,16 @@ async def test_setup_links_nested_clients_by_mac_when_enabled(
         assert (CONNECTION_NETWORK_MAC, dr.format_mac(client_mac)) in (
             device.connections
         )
+        assert device.id == child.id
         assert device.via_device_id == master_device.id
         assert device.name_by_user == "Desk bulb"
         assert device.area_id == area.id
         assert device.labels == {label.label_id}
+        assert device.disabled_by is dr.DeviceEntryDisabler.USER
         tracker_after = entities.async_get(tracker.entity_id)
         assert tracker_after is not None
         assert tracker_after.device_id == device.id
+        assert tracker_after.disabled_by is er.RegistryEntryDisabler.DEVICE
         linked = registry.async_get_devices(connections=device.connections)
         assert other_device.id in {linked_device.id for linked_device in linked}
         assert not _refused_entities(caplog)
