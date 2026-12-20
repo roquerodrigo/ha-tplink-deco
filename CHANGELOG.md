@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.13.0](https://github.com/roquerodrigo/ha-tplink-deco/compare/v1.12.2...v1.13.0) (2026-12-20)
+
+### New features
+
+- New option "Link clients to other integrations' devices", off by default, registers each connected device with its MAC address so Home Assistant links it to the same hardware from WiZ, Shelly or ESPHome; names, areas, labels and entities are kept. ([#171](https://github.com/roquerodrigo/ha-tplink-deco/pull/171))
+
 ## [1.12.2](https://github.com/roquerodrigo/ha-tplink-deco/compare/v1.12.1...v1.12.2) (2026-12-14)
 
 The integration now requires Home Assistant 2026.12.2, creates new client device trackers disabled by default, and no longer logs a deprecation warning at startup.
