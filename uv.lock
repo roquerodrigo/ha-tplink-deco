@@ -1118,7 +1118,7 @@ wheels = [
 
 [[package]]
 name = "ha-tplink-deco"
-version = "1.12.2"
+version = "1.13.0"
 source = { virtual = "." }
 
 [package.dev-dependencies]
