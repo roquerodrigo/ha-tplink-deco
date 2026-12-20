@@ -25,10 +25,11 @@ class TpLinkDecoClientMacLinking:
     child device carries no MAC address and is never linked, so with the
     option on every client must be a main device. The registry converts a
     main device into a child device, but not back, so each nested client is
-    replaced here before the platforms add their entities: the new device
-    keeps the name, area and labels the user gave it, and its entities move
-    to it with their ids. Turning the option off needs nothing, as the
-    registry nests the client again when its entities are added.
+    replaced here before the platforms add their entities. The registry
+    restores the removed device, so the new one keeps its id, name, area,
+    labels and disabled state, and the entities move to it with their ids.
+    Turning the option off needs nothing, as the registry nests the client
+    again when its entities are added.
     """
 
     def __init__(self, hass: HomeAssistant, entry: TpLinkDecoConfigEntry) -> None:
@@ -69,15 +70,6 @@ class TpLinkDecoClientMacLinking:
             identifiers=set(child.identifiers),
             name=child.name,
             via_device_id=child.parent_device_id,
-        )
-        device = (
-            registry.async_update_device(
-                device.id,
-                area_id=child.area_id,
-                labels=set(child.labels),
-                name_by_user=child.name_by_user,
-            )
-            or device
         )
         for entity_id in entity_ids:
             entities.async_update_entity(entity_id, device_id=device.id)
