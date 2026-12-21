@@ -26,11 +26,20 @@ router's local web API via the `tplink_deco_api` SDK.
   long after they disconnect, so `client_registration_policy.py` only creates
   entities for a client that is online or still has a device — otherwise a
   removed offline device would come back on every restart.
-- **Clients are child devices** (`ChildDeviceInfo`) of the master node, so they
-  have no `connections`, and registry lookups need
-  `async_get_child_device_by_identifier`: `async_get_device_by_identifier` only
-  searches main devices. The registry refuses to reparent, so a client keeps the
-  parent it already has when the mesh elects another master.
+- **Clients are child devices** (`ChildDeviceInfo`) of the master node by
+  default, so they have no `connections`, and registry lookups must try
+  `async_get_child_device_by_identifier` before
+  `async_get_device_by_identifier`, which only searches main devices. The
+  registry refuses to reparent, so a client keeps the parent it already has
+  when the mesh elects another master.
+- With the `link_clients_by_mac` config-entry option on (off by default),
+  clients are instead **main devices** carrying their MAC in `connections` and
+  hanging from the master through `via_device_id`, so Home Assistant links them
+  to other integrations' devices for the same hardware. The registry converts
+  a main device into a child but not back, so `client_mac_linking.py` removes
+  and recreates each nested client before the platforms start (the registry
+  restores its id, name, area, labels and disabled state); turning the option
+  off needs nothing.
 - The bundled Lovelace card (`www/tplink-deco-card.js`) is served from
   `custom_components/tplink_deco/www` via a registered static path and
   registered as a **Lovelace dashboard resource** by `card_registration.py`
