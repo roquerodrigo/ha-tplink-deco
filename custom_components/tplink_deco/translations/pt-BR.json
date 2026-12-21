@@ -52,6 +52,149 @@
             },
             "total_upload": {
                 "name": "Velocidade Total de Upload"
+            },
+            "channel_quality": {
+                "name": "Qualidade dos canais",
+                "state": {
+                    "optimal": "Ótima",
+                    "optimizable": "Pode melhorar",
+                    "optimizing": "Otimizando",
+                    "checking": "Verificando",
+                    "waiting": "Aguardando",
+                    "abort": "Interrompida",
+                    "unknown": "Desconhecida"
+                }
+            },
+            "channel_2g": {
+                "name": "Canal 2,4 GHz"
+            },
+            "channel_5g": {
+                "name": "Canal 5 GHz"
+            },
+            "channel_width_2g": {
+                "name": "Largura do canal 2,4 GHz"
+            },
+            "channel_width_5g": {
+                "name": "Largura do canal 5 GHz"
+            },
+            "node_clients": {
+                "name": "Clientes conectados"
+            },
+            "deco": {
+                "name": "Deco"
+            },
+            "signal": {
+                "name": "Sinal"
+            }
+        },
+        "switch": {
+            "led": {
+                "name": "LEDs"
+            },
+            "led_night_mode": {
+                "name": "Modo noturno dos LEDs"
+            },
+            "eco_mode": {
+                "name": "Modo eco"
+            },
+            "wifi_schedule": {
+                "name": "Agenda do Wi-Fi"
+            },
+            "beamforming": {
+                "name": "Beamforming"
+            },
+            "ofdma": {
+                "name": "OFDMA"
+            },
+            "client_isolation": {
+                "name": "Isolamento de clientes"
+            },
+            "auto_update": {
+                "name": "Atualizações automáticas de firmware"
+            },
+            "reboot_schedule": {
+                "name": "Reinicialização agendada"
+            },
+            "antivirus": {
+                "name": "Antivírus"
+            },
+            "web_protection": {
+                "name": "Proteção web"
+            },
+            "iot_protection": {
+                "name": "Proteção IoT"
+            },
+            "intrusion_prevention": {
+                "name": "Prevenção de intrusões"
+            },
+            "upnp": {
+                "name": "UPnP"
+            },
+            "sip_alg": {
+                "name": "SIP ALG"
+            },
+            "smart_dhcp": {
+                "name": "DHCP inteligente"
+            },
+            "client_mesh": {
+                "name": "Roaming mesh"
+            },
+            "iot_network": {
+                "name": "Rede IoT"
+            },
+            "iot_band_2g": {
+                "name": "Rede IoT 2,4 GHz"
+            },
+            "iot_band_5g": {
+                "name": "Rede IoT 5 GHz"
+            }
+        },
+        "select": {
+            "qos_mode": {
+                "name": "Modo de QoS",
+                "state": {
+                    "fair": "Equilibrado",
+                    "game": "Jogos",
+                    "media": "Mídia",
+                    "surf": "Navegação",
+                    "chat": "Bate-papo",
+                    "streaming_media": "Streaming",
+                    "online_conference": "Videochamadas",
+                    "social": "Redes sociais"
+                }
+            },
+            "coverage_type": {
+                "name": "Cobertura das antenas",
+                "state": {
+                    "auto": "Automática",
+                    "horizontal": "Mesmo andar",
+                    "vertical": "Entre andares"
+                }
+            },
+            "preferred_deco": {
+                "name": "Deco preferido",
+                "state": {
+                    "auto": "Automático"
+                }
+            }
+        },
+        "button": {
+            "network_scan": {
+                "name": "Analisar qualidade da rede"
+            },
+            "optimize_channels": {
+                "name": "Otimizar canais"
+            },
+            "reboot": {
+                "name": "Reiniciar"
+            },
+            "wps": {
+                "name": "Iniciar WPS"
+            }
+        },
+        "update": {
+            "firmware": {
+                "name": "Firmware"
             }
         }
     },
@@ -64,12 +207,15 @@
                     "password": "Senha",
                     "scan_interval": "Intervalo de atualização",
                     "timeout": "Tempo limite da requisição",
-                    "link_clients_by_mac": "Vincular clientes aos dispositivos de outras integrações"
+                    "link_clients_by_mac": "Vincular clientes aos dispositivos de outras integrações",
+                    "app_email": "E-mail do TP-Link ID (opcional)",
+                    "app_password": "Senha do TP-Link ID"
                 },
                 "data_description": {
                     "scan_interval": "Com que frequência o Home Assistant consulta o roteador, em segundos. Redes maiores demoram mais para responder, portanto aumente este valor se as atualizações se sobrepuserem.",
                     "timeout": "Quanto tempo, em segundos, aguardar cada resposta do roteador antes de desistir. Aumente em redes com muitos clientes conectados.",
-                    "link_clients_by_mac": "Cada dispositivo conectado é registrado com seu endereço MAC, para que o Home Assistant o vincule ao dispositivo que outra integração (WiZ, Shelly, ESPHome...) registra para o mesmo hardware. Os clientes passam a depender do Deco principal em vez de ficarem aninhados nele."
+                    "link_clients_by_mac": "Cada dispositivo conectado é registrado com seu endereço MAC, para que o Home Assistant o vincule ao dispositivo que outra integração (WiZ, Shelly, ESPHome...) registra para o mesmo hardware. Os clientes passam a depender do Deco principal em vez de ficarem aninhados nele.",
+                    "app_email": "O TP-Link ID dono da rede mesh, o mesmo do app Deco. Libera as configurações que o roteador só oferece ao app: LEDs, modo eco, agenda do Wi-Fi, otimização de canais, atualizações de firmware, QoS, HomeShield e mais. Deixe em branco para usar só a API web."
                 }
             },
             "reauth_confirm": {
@@ -81,12 +227,15 @@
                     "password": "Senha",
                     "scan_interval": "Intervalo de atualização",
                     "timeout": "Tempo limite da requisição",
-                    "link_clients_by_mac": "Vincular clientes aos dispositivos de outras integrações"
+                    "link_clients_by_mac": "Vincular clientes aos dispositivos de outras integrações",
+                    "app_email": "E-mail do TP-Link ID (opcional)",
+                    "app_password": "Senha do TP-Link ID"
                 },
                 "data_description": {
                     "scan_interval": "Com que frequência o Home Assistant consulta o roteador, em segundos. Redes maiores demoram mais para responder, portanto aumente este valor se as atualizações se sobrepuserem.",
                     "timeout": "Quanto tempo, em segundos, aguardar cada resposta do roteador antes de desistir. Aumente em redes com muitos clientes conectados.",
-                    "link_clients_by_mac": "Cada dispositivo conectado é registrado com seu endereço MAC, para que o Home Assistant o vincule ao dispositivo que outra integração (WiZ, Shelly, ESPHome...) registra para o mesmo hardware. Os clientes passam a depender do Deco principal em vez de ficarem aninhados nele."
+                    "link_clients_by_mac": "Cada dispositivo conectado é registrado com seu endereço MAC, para que o Home Assistant o vincule ao dispositivo que outra integração (WiZ, Shelly, ESPHome...) registra para o mesmo hardware. Os clientes passam a depender do Deco principal em vez de ficarem aninhados nele.",
+                    "app_email": "O TP-Link ID dono da rede mesh, o mesmo do app Deco. Libera as configurações que o roteador só oferece ao app: LEDs, modo eco, agenda do Wi-Fi, otimização de canais, atualizações de firmware, QoS, HomeShield e mais. Deixe em branco para usar só a API web."
                 }
             },
             "reconfigure": {
@@ -96,20 +245,25 @@
                     "password": "Senha",
                     "scan_interval": "Intervalo de atualização",
                     "timeout": "Tempo limite da requisição",
-                    "link_clients_by_mac": "Vincular clientes aos dispositivos de outras integrações"
+                    "link_clients_by_mac": "Vincular clientes aos dispositivos de outras integrações",
+                    "app_email": "E-mail do TP-Link ID (opcional)",
+                    "app_password": "Senha do TP-Link ID"
                 },
                 "data_description": {
                     "password": "Deixe em branco para manter a senha atual.",
                     "scan_interval": "Com que frequência o Home Assistant consulta o roteador, em segundos. Redes maiores demoram mais para responder, portanto aumente este valor se as atualizações se sobrepuserem.",
                     "timeout": "Quanto tempo, em segundos, aguardar cada resposta do roteador antes de desistir. Aumente em redes com muitos clientes conectados.",
-                    "link_clients_by_mac": "Cada dispositivo conectado é registrado com seu endereço MAC, para que o Home Assistant o vincule ao dispositivo que outra integração (WiZ, Shelly, ESPHome...) registra para o mesmo hardware. Os clientes passam a depender do Deco principal em vez de ficarem aninhados nele."
+                    "link_clients_by_mac": "Cada dispositivo conectado é registrado com seu endereço MAC, para que o Home Assistant o vincule ao dispositivo que outra integração (WiZ, Shelly, ESPHome...) registra para o mesmo hardware. Os clientes passam a depender do Deco principal em vez de ficarem aninhados nele.",
+                    "app_email": "O TP-Link ID dono da rede mesh, o mesmo do app Deco. Libera as configurações que o roteador só oferece ao app: LEDs, modo eco, agenda do Wi-Fi, otimização de canais, atualizações de firmware, QoS, HomeShield e mais. Deixe em branco para usar só a API web."
                 }
             }
         },
         "error": {
             "auth": "Usuário ou senha incorretos.",
             "connection": "Não foi possível conectar ao roteador.",
-            "unknown": "Erro desconhecido."
+            "unknown": "Erro desconhecido.",
+            "app_auth": "O roteador recusou o e-mail ou a senha do TP-Link ID. Tentativas demais bloqueiam a conta por um tempo.",
+            "app_connection": "Não foi possível acessar o serviço do app no roteador (porta TCP 20001)."
         },
         "abort": {
             "already_configured": "Este roteador já está configurado.",

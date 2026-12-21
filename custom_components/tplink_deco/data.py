@@ -10,6 +10,7 @@ if TYPE_CHECKING:
     from homeassistant.loader import Integration
 
     from .api import TpLinkDecoApiClient
+    from .app_coordinator import TpLinkDecoAppDataUpdateCoordinator
     from .coordinator import TpLinkDecoDataUpdateCoordinator
 
 
@@ -23,3 +24,4 @@ class TpLinkDecoData:
     client: TpLinkDecoApiClient
     coordinator: TpLinkDecoDataUpdateCoordinator
     integration: Integration
+    app_coordinator: TpLinkDecoAppDataUpdateCoordinator | None = None

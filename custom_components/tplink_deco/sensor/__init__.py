@@ -4,23 +4,34 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from custom_components.tplink_deco.app_entity_registration import (
+    TpLinkDecoAppEntityRegistration,
+)
 from custom_components.tplink_deco.client_registration_policy import (
     TpLinkDecoClientRegistrationPolicy,
 )
 from custom_components.tplink_deco.const import LOGGER
 
 from .client_connection_type import TpLinkDecoClientConnectionTypeSensor
+from .client_deco import TpLinkDecoClientDecoSensor
 from .client_download import TpLinkDecoClientDownloadSensor
 from .client_interface import TpLinkDecoClientInterfaceSensor
 from .client_ip import TpLinkDecoClientIpSensor
 from .client_mac import TpLinkDecoClientMacSensor
+from .client_signal import TpLinkDecoClientSignalSensor
 from .client_upload import TpLinkDecoClientUploadSensor
+from .deco_channel_2g import TpLinkDecoDecoChannel2gSensor
+from .deco_channel_5g import TpLinkDecoDecoChannel5gSensor
+from .deco_channel_quality import TpLinkDecoDecoChannelQualitySensor
+from .deco_channel_width_2g import TpLinkDecoDecoChannelWidth2gSensor
+from .deco_channel_width_5g import TpLinkDecoDecoChannelWidth5gSensor
 from .deco_clients import TpLinkDecoDecoClientsSensor
 from .deco_cpu import TpLinkDecoDecoCpuSensor
 from .deco_download import TpLinkDecoDecoDownloadSensor
 from .deco_ip import TpLinkDecoDecoIpSensor
 from .deco_mac import TpLinkDecoDecoMacSensor
 from .deco_memory import TpLinkDecoDecoMemorySensor
+from .deco_node_clients import TpLinkDecoDecoNodeClientsSensor
 from .deco_upload import TpLinkDecoDecoUploadSensor
 
 if TYPE_CHECKING:
@@ -28,6 +39,14 @@ if TYPE_CHECKING:
     from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
     from custom_components.tplink_deco.data import TpLinkDecoConfigEntry
+
+APP_SENSORS = (
+    TpLinkDecoDecoChannelQualitySensor,
+    TpLinkDecoDecoChannel2gSensor,
+    TpLinkDecoDecoChannel5gSensor,
+    TpLinkDecoDecoChannelWidth2gSensor,
+    TpLinkDecoDecoChannelWidth5gSensor,
+)
 
 
 async def async_setup_entry(
@@ -37,6 +56,7 @@ async def async_setup_entry(
 ) -> None:
     """Set up sensors for all connected clients and nodes, including new ones."""
     coordinator = entry.runtime_data.coordinator
+    with_app = entry.runtime_data.app_coordinator is not None
     client_registration_policy = TpLinkDecoClientRegistrationPolicy(hass, entry)
     known_client_macs: set[str] = set()
     known_node_macs: set[str] = set()
@@ -61,6 +81,14 @@ async def async_setup_entry(
                     TpLinkDecoClientUploadSensor(coordinator, client),
                     TpLinkDecoClientConnectionTypeSensor(coordinator, client),
                     TpLinkDecoClientInterfaceSensor(coordinator, client),
+                    *(
+                        (
+                            TpLinkDecoClientDecoSensor(coordinator, client),
+                            TpLinkDecoClientSignalSensor(coordinator, client),
+                        )
+                        if with_app
+                        else ()
+                    ),
                 )
             )
 
@@ -80,6 +108,8 @@ async def async_setup_entry(
                         TpLinkDecoDecoIpSensor(coordinator, node),
                     ]
                 )
+                if with_app:
+                    entities.append(TpLinkDecoDecoNodeClientsSensor(coordinator, node))
                 if node.role == "master":
                     entities.extend(
                         [
@@ -94,3 +124,4 @@ async def async_setup_entry(
 
     _add_new_entities()
     entry.async_on_unload(coordinator.async_add_listener(_add_new_entities))
+    TpLinkDecoAppEntityRegistration(entry, async_add_entities, APP_SENSORS).register()
