@@ -14,6 +14,7 @@ from .client_download import TpLinkDecoClientDownloadSensor
 from .client_interface import TpLinkDecoClientInterfaceSensor
 from .client_ip import TpLinkDecoClientIpSensor
 from .client_mac import TpLinkDecoClientMacSensor
+from .client_node import TpLinkDecoClientNodeSensor
 from .client_upload import TpLinkDecoClientUploadSensor
 from .deco_clients import TpLinkDecoDecoClientsSensor
 from .deco_cpu import TpLinkDecoDecoCpuSensor
@@ -61,6 +62,7 @@ async def async_setup_entry(
                     TpLinkDecoClientUploadSensor(coordinator, client),
                     TpLinkDecoClientConnectionTypeSensor(coordinator, client),
                     TpLinkDecoClientInterfaceSensor(coordinator, client),
+                    TpLinkDecoClientNodeSensor(coordinator, client),
                 )
             )
 

@@ -37,7 +37,7 @@ def _entry_with_snapshot(snapshot: TpLinkDecoSnapshot) -> MagicMock:
 @pytest.mark.parametrize(
     ("setup", "expected_count"),
     [
-        (async_setup_sensor, 6 + 7),
+        (async_setup_sensor, 7 + 7),
         (async_setup_binary_sensor, 1 + 1),
         (async_setup_tracker, 1),
     ],

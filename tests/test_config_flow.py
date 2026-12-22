@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
+import pytest
 from homeassistant import config_entries, data_entry_flow
 from homeassistant.const import (
     CONF_HOST,
@@ -29,6 +30,8 @@ from custom_components.tplink_deco.const import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Generator
+
     from homeassistant.core import HomeAssistant
 
     from custom_components.tplink_deco.api import TpLinkDecoSnapshot
@@ -41,6 +44,16 @@ USER_INPUT = {
     CONF_TIMEOUT: DEFAULT_TIMEOUT_SECONDS,
     CONF_LINK_CLIENTS_BY_MAC: False,
 }
+
+
+@pytest.fixture(autouse=True)
+def no_client_nodes() -> Generator[None]:
+    """Keep the entries these tests set up from reading the nodes for real."""
+    with patch(
+        "custom_components.tplink_deco.api.TpLinkDecoApiClient.get_clients_by_node",
+        return_value={},
+    ):
+        yield
 
 
 async def _start_flow(hass: HomeAssistant) -> dict:

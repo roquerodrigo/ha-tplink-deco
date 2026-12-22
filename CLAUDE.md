@@ -34,12 +34,21 @@ router's local web API via the `tplink_deco_api` SDK.
   when the mesh elects another master.
 - With the `link_clients_by_mac` config-entry option on (off by default),
   clients are instead **main devices** carrying their MAC in `connections` and
-  hanging from the master through `via_device_id`, so Home Assistant links them
+  hanging from their current node through `via_device_id`, so Home Assistant links them
   to other integrations' devices for the same hardware. The registry converts
   a main device into a child but not back, so `client_mac_linking.py` removes
   and recreates each nested client before the platforms start (the registry
   restores its id, name, area, labels and disabled state); turning the option
   off needs nothing.
+- **The node of each client** comes from `client_node_coordinator.py`, a second
+  coordinator on a fixed 5-minute schedule that reads `client_list` node by node
+  through `api/client.py::get_clients_by_node()`, in the same session. The
+  router wants the node MAC hyphenated, as `device_list` reports it.
+  Every node also repeats the full list of disconnected clients, with
+  `wire_type` `unknown`; they must be dropped. `access_host` is `1` for every
+  client on a BE65, so it cannot replace this. Only clients linked by MAC follow
+  their node (`client_node_linking.py`), because child devices cannot be
+  reparented.
 - The bundled Lovelace card (`www/tplink-deco-card.js`) is served from
   `custom_components/tplink_deco/www` via a registered static path and
   registered as a **Lovelace dashboard resource** by `card_registration.py`

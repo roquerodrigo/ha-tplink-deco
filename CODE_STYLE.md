@@ -165,7 +165,8 @@ explaining the deliberate narrowing.
 
 ## Coordinator, snapshot, and grace period
 
-- All API data flows through `TpLinkDecoSnapshot` (defined in
+- Except for the node of each client, read by `TpLinkDecoClientNodeCoordinator`,
+  all API data flows through `TpLinkDecoSnapshot` (defined in
   `api/snapshot.py`). The coordinator's `_async_update_data` calls
   `client.get_snapshot()` then runs `_apply_grace()` to re-inject clients and
   nodes that disappeared from the latest fetch but are still within
