@@ -49,7 +49,7 @@ class TpLinkDecoClientDevice(CoordinatorEntity[TpLinkDecoDataUpdateCoordinator])
         With linking by MAC address on, the client is a main device that
         carries its MAC address instead, so Home Assistant links it to the
         devices other integrations register for the same hardware; it then
-        hangs from the master node through ``via_device_id``.
+        hangs from the node it is connected to through ``via_device_id``.
         """
         name = self.client.name if self.client else None
         identifiers = {(DOMAIN, self._client_mac)}
@@ -59,8 +59,8 @@ class TpLinkDecoClientDevice(CoordinatorEntity[TpLinkDecoDataUpdateCoordinator])
                 identifiers=identifiers,
                 name=name,
             )
-            if (master_device_id := self._master_device_id) is not None:
-                info.via_device_id = master_device_id
+            if (via_device_id := self._via_device_id) is not None:
+                info.via_device_id = via_device_id
             return info
         parent_device_id = self._parent_device_id
         if parent_device_id is None:
@@ -91,12 +91,44 @@ class TpLinkDecoClientDevice(CoordinatorEntity[TpLinkDecoDataUpdateCoordinator])
         return self._master_device_id
 
     @property
+    def _via_device_id(self) -> str | None:
+        """
+        Return the registry id of the node this client hangs from.
+
+        The node of each client is only known some seconds after setup, so a
+        registered client keeps the one it was last seen on until then.
+        """
+        if self._is_node:
+            return None
+        registry = dr.async_get(self.hass)
+        entry = self.coordinator.config_entry
+        node_mac = entry.runtime_data.client_node_coordinator.data.get(self._client_mac)
+        if node_mac is not None:
+            node = registry.async_get_device_by_identifier(
+                (DOMAIN, node_mac), entry.entry_id
+            )
+            if node is not None:
+                return node.id
+        device = registry.async_get_device_by_identifier(
+            (DOMAIN, self._client_mac), entry.entry_id
+        )
+        if device is not None and device.via_device_id is not None:
+            return device.via_device_id
+        return self._master_device_id
+
+    @property
+    def _is_node(self) -> bool:
+        """Return whether the router also reports this client as a mesh node."""
+        snapshot: TpLinkDecoSnapshot | None = self.coordinator.data
+        return snapshot is not None and any(
+            node.mac == self._client_mac for node in snapshot.nodes
+        )
+
+    @property
     def _master_device_id(self) -> str | None:
         """Return the registry id of the master node, unless this is a node."""
         snapshot: TpLinkDecoSnapshot | None = self.coordinator.data
-        if snapshot is None:
-            return None
-        if any(node.mac == self._client_mac for node in snapshot.nodes):
+        if snapshot is None or self._is_node:
             return None
         master = next((n for n in snapshot.nodes if n.role == "master"), None)
         if master is None:

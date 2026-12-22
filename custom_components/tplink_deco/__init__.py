@@ -18,6 +18,8 @@ from homeassistant.loader import async_get_loaded_integration
 from .api import TpLinkDecoApiClient
 from .card_registration import TpLinkDecoCardRegistration
 from .client_mac_linking import TpLinkDecoClientMacLinking
+from .client_node_coordinator import TpLinkDecoClientNodeCoordinator
+from .client_node_linking import TpLinkDecoClientNodeLinking
 from .const import (
     DEFAULT_SCAN_INTERVAL_SECONDS,
     DEFAULT_TIMEOUT_SECONDS,
@@ -62,6 +64,7 @@ async def async_setup_entry(
         name=DOMAIN,
         update_interval=timedelta(seconds=scan_interval),
     )
+    client_node_coordinator = TpLinkDecoClientNodeCoordinator(hass, entry)
     entry.runtime_data = TpLinkDecoData(
         client=TpLinkDecoApiClient(
             host=entry.data[CONF_HOST],
@@ -71,6 +74,7 @@ async def async_setup_entry(
         ),
         integration=integration,
         coordinator=coordinator,
+        client_node_coordinator=client_node_coordinator,
     )
 
     await coordinator.async_config_entry_first_refresh()
@@ -84,10 +88,22 @@ async def async_setup_entry(
         )
     )
 
+    client_node_linking = TpLinkDecoClientNodeLinking(hass, entry)
+    entry.async_on_unload(
+        client_node_coordinator.async_add_listener(
+            lambda: client_node_linking.sync(client_node_coordinator.data)
+        )
+    )
+
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))
     entry.async_create_background_task(
         hass, coordinator.async_refresh(), f"{DOMAIN} performance refresh"
+    )
+    entry.async_create_background_task(
+        hass,
+        client_node_coordinator.async_refresh(),
+        f"{DOMAIN} client nodes refresh",
     )
 
     return True

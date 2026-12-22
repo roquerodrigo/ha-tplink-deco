@@ -39,6 +39,7 @@ def _coordinator(
     mock.last_update_success = True
     mock.config_entry.entry_id = entry_id
     mock.config_entry.data = data or {}
+    mock.config_entry.runtime_data.client_node_coordinator.data = {}
     return mock
 
 
