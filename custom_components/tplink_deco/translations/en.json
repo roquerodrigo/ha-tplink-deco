@@ -117,6 +117,7 @@
         "error": {
             "auth": "Username or password is incorrect.",
             "connection": "Unable to connect to the router.",
+            "refused": "The router answered with an error. Check the username and the password and try again.",
             "unknown": "Unknown error occurred."
         },
         "abort": {

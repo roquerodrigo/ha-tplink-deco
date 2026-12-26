@@ -16,6 +16,8 @@ from .router import (
     PHONE_MAC,
     PRINTER_MAC,
     SATELLITE_MAC,
+    TOKEN,
+    http_status,
 )
 
 
@@ -53,6 +55,17 @@ async def test_the_polling_fields_reach_the_router(hass, router, config_entry):
     coordinator = config_entry.runtime_data.coordinator
     assert coordinator.update_interval == timedelta(seconds=90)
     assert router.timeouts == [45]
+
+
+async def test_setup_recovers_when_the_router_is_back(hass, router, config_entry):
+    router.failures["get_client_list"] = http_status(500)
+    await hass.config_entries.async_setup(config_entry.entry_id)
+    assert config_entry.state is ConfigEntryState.SETUP_RETRY
+    assert "HTTP 500" in config_entry.reason
+    assert TOKEN not in config_entry.reason
+    router.failures.clear()
+    await hass.config_entries.async_reload(config_entry.entry_id)
+    assert config_entry.state is ConfigEntryState.LOADED
 
 
 async def test_setup_starts_reauth_when_the_credentials_are_rejected(

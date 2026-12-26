@@ -1,9 +1,15 @@
+import asyncio
+import gc
+import traceback
+
 import pytest
 
 from custom_components.tplink_deco.api import (
     TpLinkDecoApiClient,
     TpLinkDecoApiClientAuthenticationError,
+    TpLinkDecoApiClientCommunicationError,
     TpLinkDecoApiClientError,
+    TpLinkDecoApiClientResponseError,
 )
 
 from ..router import (
@@ -13,6 +19,7 @@ from ..router import (
     PHONE_MAC,
     PRINTER_MAC,
     SATELLITE_MAC,
+    TOKEN,
     USERNAME,
     api_error,
     broken_connection,
@@ -87,5 +94,84 @@ async def test_rejected_credentials(hass, router):
     assert router.logins == 1
 
 
+@pytest.mark.parametrize("step", ["login", "get_client_list", "get_device_list"])
+@pytest.mark.parametrize(
+    ("failure", "error", "message"),
+    [
+        (
+            http_status(500),
+            TpLinkDecoApiClientResponseError,
+            "Failed to query the router: HTTP 500",
+        ),
+        (
+            api_error(-40401),
+            TpLinkDecoApiClientResponseError,
+            "Failed to query the router: error code -40401",
+        ),
+        (
+            unreachable(OSError(113, "No route to host")),
+            TpLinkDecoApiClientCommunicationError,
+            "Failed to reach the router: No route to host",
+        ),
+        (
+            unreachable(TimeoutError("timed out")),
+            TpLinkDecoApiClientCommunicationError,
+            "Failed to reach the router: no response within 30 s",
+        ),
+        (
+            broken_connection(TimeoutError("timed out")),
+            TpLinkDecoApiClientCommunicationError,
+            "Failed to reach the router: no response within 30 s",
+        ),
+        (
+            broken_connection(ConnectionResetError()),
+            TpLinkDecoApiClientCommunicationError,
+            "Failed to reach the router: ConnectionResetError",
+        ),
+        (
+            html_page(),
+            TpLinkDecoApiClientError,
+            "Failed to read the answer of the router: JSONDecodeError",
+        ),
+    ],
+)
+async def test_errors_never_carry_the_session(
+    client, router, step, failure, error, message
+):
+    router.failures[step] = failure
+    with pytest.raises(TpLinkDecoApiClientError) as raised:
+        await client.async_get_snapshot()
+    assert type(raised.value) is error
+    assert str(raised.value) == message
+    printed = "".join(traceback.format_exception(raised.value))
+    assert TOKEN not in printed
+    assert "stok=" not in printed
+
+
 async def _wait_until_asked(hass, router):
     assert await hass.async_add_executor_job(router.was_asked.wait, 5)
+
+
+async def test_a_cancelled_snapshot_holds_the_router_until_it_ends(
+    hass, client, router, caplog
+):
+    router.may_answer.clear()
+    cancelled = asyncio.create_task(client.async_get_snapshot())
+    await _wait_until_asked(hass, router)
+    cancelled.cancel()
+    await asyncio.wait({cancelled}, timeout=1)
+    assert cancelled.cancelled()
+
+    following = asyncio.create_task(client.async_get_snapshot())
+    await asyncio.wait({following}, timeout=0.1)
+    assert router.logins == 1
+
+    router.failures["get_client_list"] = http_status(500)
+    router.may_answer.set()
+    with pytest.raises(TpLinkDecoApiClientResponseError):
+        await following
+    assert router.most_reads_at_once == 1
+    del cancelled
+    gc.collect()
+    await asyncio.sleep(0)
+    assert "never retrieved" not in caplog.text
