@@ -138,7 +138,7 @@ class TpLinkDecoFlowHandler(ConfigFlow, domain=DOMAIN):
             timeout=float(config.get("timeout", DEFAULT_TIMEOUT_SECONDS)),
         )
         try:
-            await client.async_get_snapshot()
+            await client.async_get_snapshot(include_performance=False)
         except TpLinkDecoApiClientAuthenticationError as exception:
             LOGGER.debug("Credentials rejected: %s", exception)
             return {"base": "auth"}

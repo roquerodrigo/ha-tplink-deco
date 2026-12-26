@@ -74,6 +74,32 @@ async def test_a_session_that_ended_is_opened_again_once(client, router, rejecti
     assert router.logins == 4
 
 
+@pytest.mark.parametrize("failure", FAILURES)
+async def test_the_mesh_survives_without_the_performance(client, router, failure):
+    await client.async_get_snapshot()
+    router.failures["get_performance"] = failure
+    for _ in range(3):
+        snapshot = await client.async_get_snapshot()
+        assert list(snapshot.clients) == [PHONE_MAC, PRINTER_MAC]
+        assert list(snapshot.nodes) == [MASTER_MAC, SATELLITE_MAC]
+        assert snapshot.performance is None
+    del router.failures["get_performance"]
+    assert (await client.async_get_snapshot()).performance is not None
+    assert router.logins == 1
+
+
+async def test_a_session_that_ends_before_the_performance_costs_one_login(
+    client, router
+):
+    await client.async_get_snapshot()
+    router.failures["get_performance"] = http_status(403)
+    await client.async_get_snapshot()
+    router.end_session()
+    router.failures.clear()
+    assert (await client.async_get_snapshot()).performance is not None
+    assert router.logins == 2
+
+
 @pytest.mark.parametrize(
     ("failure", "logins"),
     [
@@ -180,6 +206,16 @@ async def test_errors_never_carry_the_session(
     printed = "".join(traceback.format_exception(raised.value))
     assert TOKEN not in printed
     assert "stok=" not in printed
+
+
+@pytest.mark.parametrize("failure", FAILURES)
+async def test_the_log_never_carries_the_session(client, router, failure, caplog):
+    router.failures["get_performance"] = failure
+    await client.async_get_snapshot()
+    router.end_session()
+    await client.async_get_snapshot()
+    assert "Performance not available: Failed to" in caplog.text
+    assert TOKEN not in caplog.text
 
 
 async def _wait_until_asked(hass, router):

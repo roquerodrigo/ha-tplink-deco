@@ -100,6 +100,12 @@ async def test_the_form_waits_as_long_as_the_user_asked(hass, router):
     assert router.timeouts == [45, 45]
 
 
+async def test_the_form_does_not_wait_for_the_performance(hass, router):
+    await _submit(hass, await _start_user_flow(hass), USER_INPUT)
+    validation, setup = router.reads[:2], router.reads[2:4]
+    assert validation == setup == ["get_client_list", "get_device_list"]
+
+
 @ERRORS
 async def test_user_recovers_from_an_error(hass, router, failure, error, caplog):
     flow = await _start_user_flow(hass)
