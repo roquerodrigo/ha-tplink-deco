@@ -83,8 +83,9 @@ main Deco, instead of nested under it. Names, areas, labels and entities you
 already had are kept either way.
 
 To change any of these later, open the integration and select
-**Reconfigure**. Leave the password empty to keep the current one. If you
-change the password on the Deco, Home Assistant asks you for the new one.
+**Reconfigure**. Leave the password empty to keep the current one. Use it also
+when the main Deco gets another address. If you change the password on the
+Deco, Home Assistant asks you for the new one.
 
 ## Entities
 
@@ -166,13 +167,19 @@ three seconds to measure them.
 offline, and it comes back the next time it connects. Devices that are online
 and the Decos themselves cannot be deleted.
 
+**CPU Usage and Memory Usage are unavailable.** The Deco is not reporting them,
+which may depend on the model. Everything else keeps working.
+
+**The router answers with an error when I add it.** Check the user name and the
+password. The Deco may answer this way when one of them is wrong.
+
 **Updates time out.** Raise the update interval and the request timeout with
 **Reconfigure**.
 
 **Something else is wrong.** Download the diagnostics from the integration's
 menu and attach them to an
-[issue](https://github.com/roquerodrigo/ha-tplink-deco/issues). The password
-is removed from the file.
+[issue](https://github.com/roquerodrigo/ha-tplink-deco/issues). The password,
+the addresses and the names of your devices are removed from the file.
 
 ## Known limitations
 
