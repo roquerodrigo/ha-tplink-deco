@@ -19,6 +19,7 @@ from .parsers import parse_clients, parse_nodes, parse_performance
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
+    from ..models import TpLinkDecoPerformance
 
 SESSION_REJECTED_STATUS_CODES = frozenset({401, 403})
 
@@ -116,12 +117,28 @@ class TpLinkDecoApiClient:
         snapshot = TpLinkDecoSnapshot(
             clients=parse_clients(session.get_client_list()),
             nodes=parse_nodes(session.get_device_list()),
-            performance=parse_performance(session.get_performance())
+            performance=self._read_performance(session)
             if include_performance
             else None,
         )
         self._has_session_worked = True
         return snapshot
+
+    def _read_performance(self, session: DecoClient) -> TpLinkDecoPerformance | None:
+        """
+        Return the performance, or ``None`` when the router does not give it.
+
+        The session has just answered, so it is kept whatever the error is: one
+        that ended here is rejected on the next snapshot, which signs in once.
+        """
+        try:
+            return parse_performance(session.get_performance())
+        except (DecoError, OSError, ValueError) as exception:
+            LOGGER.debug(
+                "Performance not available: %s",
+                translate_error(exception, self._timeout),
+            )
+            return None
 
 
 def _is_session_rejected(exception: DecoError) -> bool:

@@ -1,5 +1,7 @@
 import dataclasses
 
+from ..router import http_status
+
 SPEED = "sensor.deco_1_phone_download_speed"
 
 
@@ -50,3 +52,13 @@ async def test_the_figures_of_the_network(hass, router, poll):
     router.clients = []
     await poll()
     assert _states(hass, "online_clients") == ["2"]
+
+
+async def test_the_mesh_goes_on_without_the_performance(hass, router, poll):
+    router.failures["get_performance"] = http_status(404)
+    await poll()
+    assert _states(hass, "cpu_usage", "memory_usage") == ["unavailable"] * 2
+    assert _states(hass, "phone_ip_address", "online_clients") == ["192.0.2.11", "1"]
+    del router.failures["get_performance"]
+    await poll()
+    assert _states(hass, "cpu_usage", "memory_usage") == ["42.0", "65.0"]
