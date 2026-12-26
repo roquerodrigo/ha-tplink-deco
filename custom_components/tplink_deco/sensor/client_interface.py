@@ -1,39 +1,27 @@
-"""Interface sensor for a TP-Link Deco client."""
+"""Interface sensor of a client."""
 
-from __future__ import annotations
+from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 
-from homeassistant.components.sensor import (
-    SensorDeviceClass,
-    SensorEntity,
-    SensorEntityDescription,
-)
+from ..const import INTERFACES
+from ..entities import TpLinkDecoClientEntity
 
-from custom_components.tplink_deco.device import TpLinkDecoClientDevice
-
-INTERFACE_OPTIONS = ("iot", "mlo", "main")
+OPTIONS = list(INTERFACES)
 
 
-class TpLinkDecoClientInterfaceSensor(TpLinkDecoClientDevice, SensorEntity):
-    """Sensor for the network interface of a TP-Link Deco client."""
+class TpLinkDecoClientInterfaceSensor(TpLinkDecoClientEntity, SensorEntity):
+    """Network of the mesh a client is connected to."""
 
-    entity_description = SensorEntityDescription(
-        key="interface",
-        translation_key="interface",
-        device_class=SensorDeviceClass.ENUM,
-        options=list(INTERFACE_OPTIONS),
-        icon="mdi:lan",
-    )
+    _attr_translation_key = "interface"
+    _attr_icon = "mdi:lan"
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = OPTIONS
 
     @property
     def unique_id(self) -> str:
-        """Return the unique entity ID."""
-        return f"{self._client_mac}_interface"
+        """Return a stable unique id for this entity."""
+        return f"{self._mac}_interface"
 
     @property
     def native_value(self) -> str | None:
-        """Return the network interface, or None if not in the known options."""
-        client = self.client
-        if client is None:
-            return None
-        value = client.interface
-        return value if value in INTERFACE_OPTIONS else None
+        """Return the network, or ``None`` for an unknown one."""
+        return self.client.interface if self.client else None

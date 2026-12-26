@@ -1,6 +1,15 @@
-"""TP-Link Deco API package."""
+"""API client for tplink_deco."""
 
 from .client import TpLinkDecoApiClient
-from .snapshot import TpLinkDecoSnapshot
+from .exceptions import (
+    TpLinkDecoApiClientAuthenticationError,
+    TpLinkDecoApiClientCommunicationError,
+    TpLinkDecoApiClientError,
+)
 
-__all__ = ["TpLinkDecoApiClient", "TpLinkDecoSnapshot"]
+__all__ = [
+    "TpLinkDecoApiClient",
+    "TpLinkDecoApiClientAuthenticationError",
+    "TpLinkDecoApiClientCommunicationError",
+    "TpLinkDecoApiClientError",
+]

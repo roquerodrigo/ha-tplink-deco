@@ -1,40 +1,48 @@
-"""TP-Link Deco API client wrapper."""
-
-from __future__ import annotations
+"""Client that reads the router over the local network."""
 
 from threading import Lock
+from typing import TYPE_CHECKING
 
-from tplink_deco_api import DecoClient
-from tplink_deco_api.exceptions import (
+from tplink_deco_api import (
     ApiError,
     AuthenticationError,
+    DecoClient,
     DecoError,
     TransportError,
 )
 
-from custom_components.tplink_deco.const import DEFAULT_TIMEOUT_SECONDS, LOGGER
+from ..const import LOGGER
+from ..models import TpLinkDecoSnapshot
+from .error_translation import translate_error
+from .parsers import parse_clients, parse_nodes, parse_performance
 
-from .errors import (
-    TpLinkDecoApiClientAuthenticationError,
-    TpLinkDecoApiClientCommunicationError,
-    TpLinkDecoApiClientError,
-)
-from .snapshot import TpLinkDecoSnapshot
+if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant
+
 
 SESSION_REJECTED_STATUS_CODES = frozenset({401, 403})
 
 
 class TpLinkDecoApiClient:
-    """TP-Link Deco API client."""
+    """
+    Run the synchronous library in the executor, one snapshot at a time.
+
+    The router keeps one session per account, so each login costs a handshake and
+    signs the user out of the Deco app. The session stays open across the
+    snapshots, and there is another login only after the router rejects it or a
+    snapshot fails.
+    """
 
     def __init__(
         self,
+        hass: HomeAssistant,
         host: str,
         username: str,
         password: str,
-        timeout: float = DEFAULT_TIMEOUT_SECONDS,
+        timeout: float,
     ) -> None:
-        """Store credentials and the timeout applied to each router request."""
+        """Initialize the client without connecting."""
+        self._hass = hass
         self._host = host
         self._username = username
         self._password = password
@@ -42,85 +50,74 @@ class TpLinkDecoApiClient:
         self._session: DecoClient | None = None
         self._lock = Lock()
 
-    def get_snapshot(self, *, include_performance: bool = True) -> TpLinkDecoSnapshot:
-        """
-        Fetch clients, nodes and performance over a single reused session.
-
-        The router only keeps one session per account, so logging in on every
-        poll both costs a full handshake and kicks the user out of the Deco
-        app. The session is kept open across polls and only renewed once the
-        router rejects it.
-
-        The performance endpoint samples the router's CPU for about three
-        seconds before answering, so ``include_performance=False`` skips it
-        when the caller cannot wait. Reading it concurrently with the other
-        calls is not an option: the router would measure its own load from
-        serving them.
-        """
-        with self._lock:
-            try:
-                return self._fetch_reusing_session(
-                    include_performance=include_performance
-                )
-            except (DecoError, OSError) as exception:
-                self._session = None
-                raise self._wrap(exception) from exception
-
-    def _fetch_reusing_session(
-        self, *, include_performance: bool
+    async def async_get_snapshot(
+        self, *, include_performance: bool = True
     ) -> TpLinkDecoSnapshot:
-        """Fetch over the open session, logging in again if it was rejected."""
-        session = self._session
-        if session is None:
-            return self._fetch(self._login(), include_performance=include_performance)
+        """
+        Read the clients, the nodes and the performance.
+
+        The router samples its load for about three seconds before it answers, so
+        ``include_performance=False`` is for who cannot wait. The performance is
+        never read together with the rest: the router would measure the load of
+        answering it.
+
+        """
+        return await self._hass.async_add_executor_job(
+            self._get_snapshot, include_performance
+        )
+
+    def _get_snapshot(
+        self,
+        include_performance: bool,  # noqa: FBT001 -- the executor takes no keywords
+    ) -> TpLinkDecoSnapshot:
+        """Read a snapshot over the open session, signing in when there is none."""
+        with self._lock:
+            return self._get_snapshot_alone(include_performance=include_performance)
+
+    def _get_snapshot_alone(self, *, include_performance: bool) -> TpLinkDecoSnapshot:
+        """Read a snapshot while nobody else talks to the router."""
         try:
-            return self._fetch(session, include_performance=include_performance)
-        except DecoError as exception:
-            if not _is_session_rejected(exception):
-                raise
-            LOGGER.debug("Router rejected the open session, logging in again")
-            return self._fetch(self._login(), include_performance=include_performance)
+            if self._session is not None:
+                try:
+                    return self._read(
+                        self._session, include_performance=include_performance
+                    )
+                except DecoError as exception:
+                    if not _is_session_rejected(exception):
+                        raise
+                    LOGGER.debug("Router rejected the open session, signing in again")
+            return self._read(self._login(), include_performance=include_performance)
+        except (DecoError, OSError) as exception:
+            self._session = None
+            raise translate_error(exception, self._timeout) from exception
+        except ValueError as exception:
+            # The library lets this through when the answer is not JSON.
+            raise translate_error(exception, self._timeout) from exception
 
     def _login(self) -> DecoClient:
-        """Open a router session and keep it for the following fetches."""
+        """Open a session and keep it for the next snapshots."""
         session = DecoClient(
-            self._host,
-            self._username,
-            self._password,
-            timeout=self._timeout,
+            self._host, self._username, self._password, timeout=self._timeout
         )
         session.login()
         self._session = session
         return session
 
-    @staticmethod
-    def _fetch(session: DecoClient, *, include_performance: bool) -> TpLinkDecoSnapshot:
-        """Read clients, nodes and, when asked, performance through an open session."""
+    def _read(
+        self, session: DecoClient, *, include_performance: bool
+    ) -> TpLinkDecoSnapshot:
+        """Read a snapshot over one session."""
         return TpLinkDecoSnapshot(
-            clients=session.get_client_list(),
-            nodes=session.get_device_list(),
-            performance=session.get_performance() if include_performance else None,
+            clients=parse_clients(session.get_client_list()),
+            nodes=parse_nodes(session.get_device_list()),
+            performance=parse_performance(session.get_performance())
+            if include_performance
+            else None,
         )
-
-    def _wrap(self, exception: DecoError | OSError) -> TpLinkDecoApiClientError:
-        """Map an SDK or socket failure onto this integration's hierarchy."""
-        if isinstance(exception, AuthenticationError):
-            return TpLinkDecoApiClientAuthenticationError(
-                "Failed to authenticate with the router: invalid credentials"
-            )
-        if isinstance(exception, TimeoutError):
-            return TpLinkDecoApiClientCommunicationError(
-                f"Failed to reach the router: no response within {self._timeout:g}s"
-            )
-        if isinstance(exception, TransportError | ApiError | OSError):
-            return TpLinkDecoApiClientCommunicationError(
-                f"Failed to communicate with the router: {exception}"
-            )
-        return TpLinkDecoApiClientError(f"Failed to query the router: {exception}")
 
 
 def _is_session_rejected(exception: DecoError) -> bool:
-    """Tell a router-side session drop apart from a genuine failure."""
+    """Tell a session the router dropped from any other failure."""
     if isinstance(exception, TransportError):
         return exception.status_code in SESSION_REJECTED_STATUS_CODES
     return isinstance(exception, AuthenticationError | ApiError)

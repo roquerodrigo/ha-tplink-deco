@@ -1,38 +1,31 @@
-"""Download speed sensor for a TP-Link Deco client."""
-
-from __future__ import annotations
+"""Download speed sensor of a client."""
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
-    SensorEntityDescription,
     SensorStateClass,
 )
 from homeassistant.const import UnitOfDataRate
 
-from custom_components.tplink_deco.device import TpLinkDecoClientDevice
+from ..entities import TpLinkDecoClientEntity
 
 
-class TpLinkDecoClientDownloadSensor(TpLinkDecoClientDevice, SensorEntity):
-    """Sensor for the download speed of a TP-Link Deco client."""
+class TpLinkDecoClientDownloadSensor(TpLinkDecoClientEntity, SensorEntity):
+    """Download speed of a client."""
 
-    entity_description = SensorEntityDescription(
-        key="download",
-        translation_key="download",
-        device_class=SensorDeviceClass.DATA_RATE,
-        native_unit_of_measurement=UnitOfDataRate.KILOBITS_PER_SECOND,
-        suggested_unit_of_measurement=UnitOfDataRate.KILOBITS_PER_SECOND,
-        state_class=SensorStateClass.MEASUREMENT,
-        icon="mdi:download",
-    )
+    _attr_translation_key = "download"
+    _attr_icon = "mdi:download"
+    _attr_device_class = SensorDeviceClass.DATA_RATE
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_native_unit_of_measurement = UnitOfDataRate.KILOBITS_PER_SECOND
+    _attr_suggested_unit_of_measurement = UnitOfDataRate.KILOBITS_PER_SECOND
 
     @property
     def unique_id(self) -> str:
-        """Return the unique entity ID."""
-        return f"{self._client_mac}_download"
+        """Return a stable unique id for this entity."""
+        return f"{self._mac}_download"
 
     @property
     def native_value(self) -> int | None:
-        """Return the download speed in kbps."""
-        client = self.client
-        return client.down_speed if client else None
+        """Return the average download speed."""
+        return self.client.download_kbps if self.client else None

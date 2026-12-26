@@ -1,39 +1,27 @@
-"""Connection type sensor for a TP-Link Deco client."""
+"""Connection type sensor of a client."""
 
-from __future__ import annotations
+from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 
-from homeassistant.components.sensor import (
-    SensorDeviceClass,
-    SensorEntity,
-    SensorEntityDescription,
-)
+from ..const import CONNECTION_TYPES
+from ..entities import TpLinkDecoClientEntity
 
-from custom_components.tplink_deco.device import TpLinkDecoClientDevice
-
-CONNECTION_TYPE_OPTIONS = ("band2_4", "band5", "band6", "wired")
+OPTIONS = list(CONNECTION_TYPES)
 
 
-class TpLinkDecoClientConnectionTypeSensor(TpLinkDecoClientDevice, SensorEntity):
-    """Sensor for the connection type of a TP-Link Deco client."""
+class TpLinkDecoClientConnectionTypeSensor(TpLinkDecoClientEntity, SensorEntity):
+    """Wi-Fi band or cable a client is connected through."""
 
-    entity_description = SensorEntityDescription(
-        key="connection_type",
-        translation_key="connection_type",
-        device_class=SensorDeviceClass.ENUM,
-        options=list(CONNECTION_TYPE_OPTIONS),
-        icon="mdi:wifi",
-    )
+    _attr_translation_key = "connection_type"
+    _attr_icon = "mdi:wifi"
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = OPTIONS
 
     @property
     def unique_id(self) -> str:
-        """Return the unique entity ID."""
-        return f"{self._client_mac}_connection_type"
+        """Return a stable unique id for this entity."""
+        return f"{self._mac}_connection_type"
 
     @property
     def native_value(self) -> str | None:
-        """Return the connection type, or None if not in the known options."""
-        client = self.client
-        if client is None:
-            return None
-        value = client.connection_type
-        return value if value in CONNECTION_TYPE_OPTIONS else None
+        """Return the connection type, or ``None`` for an unknown one."""
+        return self.client.connection_type if self.client else None

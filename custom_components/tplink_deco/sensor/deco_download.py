@@ -1,38 +1,31 @@
-"""Total download speed sensor for the TP-Link Deco network."""
-
-from __future__ import annotations
+"""Total download speed sensor of the main node."""
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
-    SensorEntityDescription,
     SensorStateClass,
 )
 from homeassistant.const import UnitOfDataRate
-from tplink_deco_api import NetworkTotals
 
-from custom_components.tplink_deco.device import TpLinkDecoDecoDevice
+from ..entities import TpLinkDecoDecoEntity
 
 
-class TpLinkDecoDecoDownloadSensor(TpLinkDecoDecoDevice, SensorEntity):
-    """Sensor for the total download speed across all clients."""
+class TpLinkDecoDecoDownloadSensor(TpLinkDecoDecoEntity, SensorEntity):
+    """Download speed of the whole mesh."""
 
-    entity_description = SensorEntityDescription(
-        key="total_download",
-        translation_key="total_download",
-        device_class=SensorDeviceClass.DATA_RATE,
-        native_unit_of_measurement=UnitOfDataRate.KILOBITS_PER_SECOND,
-        suggested_unit_of_measurement=UnitOfDataRate.KILOBITS_PER_SECOND,
-        state_class=SensorStateClass.MEASUREMENT,
-        icon="mdi:download-network",
-    )
+    _attr_translation_key = "total_download"
+    _attr_icon = "mdi:download-network"
+    _attr_device_class = SensorDeviceClass.DATA_RATE
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_native_unit_of_measurement = UnitOfDataRate.KILOBITS_PER_SECOND
+    _attr_suggested_unit_of_measurement = UnitOfDataRate.KILOBITS_PER_SECOND
 
     @property
     def unique_id(self) -> str:
-        """Return the unique entity ID."""
-        return f"{self._node_mac}_total_download"
+        """Return a stable unique id for this entity."""
+        return f"{self._mac}_total_download"
 
     @property
     def native_value(self) -> int:
-        """Return the total download speed in kbps, summed across clients."""
-        return NetworkTotals.from_clients(self.coordinator.data.clients).down_speed
+        """Return the download speed of every client together."""
+        return self.coordinator.data.download_kbps

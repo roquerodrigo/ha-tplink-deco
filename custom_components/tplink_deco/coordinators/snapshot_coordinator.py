@@ -1,0 +1,99 @@
+"""Coordinator that polls the mesh."""
+
+from typing import TYPE_CHECKING
+
+from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers.update_coordinator import (
+    DataUpdateCoordinator,
+    UpdateFailed,
+)
+
+from ..api import (
+    TpLinkDecoApiClientAuthenticationError,
+    TpLinkDecoApiClientError,
+)
+from ..const import DOMAIN, LOGGER, UNAVAILABLE_GRACE_PERIOD_SECONDS
+from ..models import TpLinkDecoClient, TpLinkDecoNode, TpLinkDecoSnapshot
+from .last_seen import TpLinkDecoLastSeen
+from .speed_average import TpLinkDecoSpeedAverage
+
+if TYPE_CHECKING:
+    from datetime import timedelta
+
+    from homeassistant.core import HomeAssistant
+
+    from ..api import TpLinkDecoApiClient
+    from ..models import TpLinkDecoConfigEntry
+
+
+class TpLinkDecoSnapshotCoordinator(DataUpdateCoordinator[TpLinkDecoSnapshot]):
+    """
+    Poll the clients, the nodes and the performance of the mesh.
+
+    The first refresh skips the performance, so the entry sets up without waiting
+    for the three seconds the router takes to sample it. Every later refresh
+    includes it, starting with the one the setup leaves in the background.
+
+    A failed poll makes the entities unavailable at once, with no grace period:
+    a router that stopped answering is itself the news.
+    """
+
+    config_entry: TpLinkDecoConfigEntry
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        config_entry: TpLinkDecoConfigEntry,
+        client: TpLinkDecoApiClient,
+        scan_interval: timedelta,
+    ) -> None:
+        """Initialize the coordinator with the polling interval of the entry."""
+        super().__init__(
+            hass=hass,
+            logger=LOGGER,
+            config_entry=config_entry,
+            name=DOMAIN,
+            update_interval=scan_interval,
+            always_update=False,
+        )
+        self._client = client
+        self._includes_performance = False
+        self._clients = TpLinkDecoLastSeen[TpLinkDecoClient](
+            UNAVAILABLE_GRACE_PERIOD_SECONDS
+        )
+        self._nodes = TpLinkDecoLastSeen[TpLinkDecoNode](
+            UNAVAILABLE_GRACE_PERIOD_SECONDS
+        )
+        self._speeds = TpLinkDecoSpeedAverage()
+
+    async def _async_update_data(self) -> TpLinkDecoSnapshot:
+        """Read the mesh, with what left it a short while ago."""
+        try:
+            snapshot = await self._client.async_get_snapshot(
+                include_performance=self._includes_performance
+            )
+        except TpLinkDecoApiClientAuthenticationError as exception:
+            LOGGER.warning("Authentication failed: %s", exception)
+            raise ConfigEntryAuthFailed(
+                translation_domain=DOMAIN,
+                translation_key="invalid_auth",
+            ) from exception
+        except TpLinkDecoApiClientError as exception:
+            LOGGER.error("Failed to fetch snapshot: %s", exception)
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="update_failed",
+                translation_placeholders={"error": str(exception)},
+            ) from exception
+        self._includes_performance = True
+        LOGGER.debug(
+            "Fetched %d clients and %d nodes, %s performance",
+            len(snapshot.clients),
+            len(snapshot.nodes),
+            "with" if snapshot.performance else "without",
+        )
+        return TpLinkDecoSnapshot(
+            clients=self._speeds.update(self._clients.update(snapshot.clients)),
+            nodes=self._nodes.update(snapshot.nodes),
+            performance=snapshot.performance,
+        )

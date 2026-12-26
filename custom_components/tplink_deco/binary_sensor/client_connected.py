@@ -1,37 +1,30 @@
-"""Connected status binary sensor for a TP-Link Deco client."""
-
-from __future__ import annotations
+"""Connected binary sensor of a client."""
 
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntity,
-    BinarySensorEntityDescription,
 )
 
-from custom_components.tplink_deco.device import TpLinkDecoClientDevice
+from ..entities import TpLinkDecoClientEntity
 
 
-class TpLinkDecoClientConnectedBinarySensor(TpLinkDecoClientDevice, BinarySensorEntity):
-    """Binary sensor for the connected status of a TP-Link Deco client."""
+class TpLinkDecoClientConnectedBinarySensor(TpLinkDecoClientEntity, BinarySensorEntity):
+    """Whether a client is connected right now."""
 
-    entity_description = BinarySensorEntityDescription(
-        key="connected",
-        translation_key="connected",
-        device_class=BinarySensorDeviceClass.CONNECTIVITY,
-    )
+    _attr_translation_key = "connected"
+    _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
 
     @property
     def unique_id(self) -> str:
-        """Return the unique entity ID."""
-        return f"{self._client_mac}_connected"
+        """Return a stable unique id for this entity."""
+        return f"{self._mac}_connected"
 
     @property
     def available(self) -> bool:
-        """Return True as long as the coordinator is working, even when offline."""
+        """Return whether the router answers: a client it does not list is off."""
         return self.coordinator.last_update_success
 
     @property
     def is_on(self) -> bool:
-        """Return whether the router currently reports the client as online."""
-        client = self.client
-        return client is not None and client.online
+        """Return whether the client is online."""
+        return self.client is not None and self.client.is_online

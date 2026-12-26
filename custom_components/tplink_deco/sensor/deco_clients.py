@@ -1,40 +1,23 @@
-"""Online clients counter sensor for a TP-Link Deco node."""
+"""Online clients sensor of the main node."""
 
-from __future__ import annotations
+from homeassistant.components.sensor import SensorEntity, SensorStateClass
 
-from typing import TYPE_CHECKING
-
-from homeassistant.components.sensor import (
-    SensorEntity,
-    SensorEntityDescription,
-    SensorStateClass,
-)
-
-from custom_components.tplink_deco.device import TpLinkDecoDecoDevice
-
-if TYPE_CHECKING:
-    from custom_components.tplink_deco.api import TpLinkDecoSnapshot
+from ..entities import TpLinkDecoDecoEntity
 
 
-class TpLinkDecoDecoClientsSensor(TpLinkDecoDecoDevice, SensorEntity):
-    """Sensor counting online clients on the TP-Link Deco network."""
+class TpLinkDecoDecoClientsSensor(TpLinkDecoDecoEntity, SensorEntity):
+    """How many clients are connected to the mesh."""
 
-    entity_description = SensorEntityDescription(
-        key="clients_online",
-        translation_key="clients_online",
-        state_class=SensorStateClass.TOTAL,
-        icon="mdi:account-multiple",
-    )
+    _attr_translation_key = "clients_online"
+    _attr_icon = "mdi:account-multiple"
+    _attr_state_class = SensorStateClass.TOTAL
 
     @property
     def unique_id(self) -> str:
-        """Return the unique entity ID."""
-        return f"{self._node_mac}_clients_online"
+        """Return a stable unique id for this entity."""
+        return f"{self._mac}_clients_online"
 
     @property
-    def native_value(self) -> int | None:
-        """Return the number of online clients."""
-        snapshot: TpLinkDecoSnapshot | None = self.coordinator.data
-        if snapshot is None:
-            return None
-        return sum(1 for client in snapshot.clients if client.online)
+    def native_value(self) -> int:
+        """Return the number of clients that are online."""
+        return self.coordinator.data.online_clients

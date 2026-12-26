@@ -1,34 +1,25 @@
-"""Internet connectivity binary sensor for a TP-Link Deco node."""
-
-from __future__ import annotations
+"""Internet binary sensor of a node."""
 
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntity,
-    BinarySensorEntityDescription,
 )
 
-from custom_components.tplink_deco.device import TpLinkDecoDecoDevice
-
-_INET_STATUS_CONNECTED = "online"
+from ..entities import TpLinkDecoDecoEntity
 
 
-class TpLinkDecoDecoInternetBinarySensor(TpLinkDecoDecoDevice, BinarySensorEntity):
-    """Binary sensor for the internet connectivity of a TP-Link Deco node."""
+class TpLinkDecoDecoInternetBinarySensor(TpLinkDecoDecoEntity, BinarySensorEntity):
+    """Whether a node reaches the internet."""
 
-    entity_description = BinarySensorEntityDescription(
-        key="internet",
-        translation_key="internet",
-        device_class=BinarySensorDeviceClass.CONNECTIVITY,
-    )
+    _attr_translation_key = "internet"
+    _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
 
     @property
     def unique_id(self) -> str:
-        """Return the unique entity ID."""
-        return f"{self._node_mac}_internet"
+        """Return a stable unique id for this entity."""
+        return f"{self._mac}_internet"
 
     @property
     def is_on(self) -> bool | None:
-        """Return whether the Deco node has internet connectivity."""
-        node = self.node
-        return node.inet_status == _INET_STATUS_CONNECTED if node else None
+        """Return whether the node reaches the internet."""
+        return self.node.has_internet if self.node else None

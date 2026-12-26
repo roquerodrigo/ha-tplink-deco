@@ -1,45 +1,36 @@
-"""Device tracker for a TP-Link Deco client."""
+"""Device tracker of a client."""
 
-from __future__ import annotations
+from homeassistant.components.device_tracker import ScannerEntity
 
-from homeassistant.components.device_tracker import ScannerEntity, SourceType
-
-from custom_components.tplink_deco.device import TpLinkDecoClientDevice
+from ..entities import TpLinkDecoClientEntity
 
 
-class TpLinkDecoClientTracker(TpLinkDecoClientDevice, ScannerEntity):
-    """Device tracker for a client connected to the TP-Link Deco network."""
+class TpLinkDecoClientTracker(TpLinkDecoClientEntity, ScannerEntity):
+    """Presence of a client on the mesh."""
 
     _attr_name = None
 
     @property
-    def source_type(self) -> SourceType:
-        """Return the device tracker source type."""
-        return SourceType.ROUTER
-
-    @property
     def unique_id(self) -> str:
-        """Return the unique entity ID."""
-        return f"{self._client_mac}_tracker"
+        """Return a stable unique id for this entity."""
+        return f"{self._mac}_tracker"
 
     @property
     def available(self) -> bool:
-        """Return True as long as the coordinator is working, even when offline."""
+        """Return whether the router answers: a client it does not list is away."""
         return self.coordinator.last_update_success
 
     @property
     def is_connected(self) -> bool:
-        """Return whether the router currently reports the client as online."""
-        client = self.client
-        return client is not None and client.online
+        """Return whether the client is online."""
+        return self.client is not None and self.client.is_online
 
     @property
     def ip_address(self) -> str | None:
-        """Return the client IP address."""
-        client = self.client
-        return client.ip if client else None
+        """Return the IP address of the client."""
+        return self.client.ip if self.client else None
 
     @property
     def mac_address(self) -> str:
-        """Return the client MAC address."""
-        return self._client_mac
+        """Return the MAC address of the client."""
+        return self._mac

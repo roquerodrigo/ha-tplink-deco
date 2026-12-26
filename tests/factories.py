@@ -1,7 +1,5 @@
 """Factories for building SDK dataclasses used in tests."""
 
-from __future__ import annotations
-
 from typing import Any
 
 from tplink_deco_api import ClientDevice, Device, Performance

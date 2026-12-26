@@ -1,57 +1,83 @@
 """Common fixtures for the TP-Link Deco tests."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
-from unittest.mock import MagicMock
 
 import pytest
+from homeassistant.components.lovelace import LOVELACE_DATA
+from homeassistant.setup import async_setup_component
+from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.tplink_deco.api import TpLinkDecoSnapshot
+from custom_components.tplink_deco.const import DOMAIN
 
-from .factories import make_client, make_node, make_performance
-from .router import FakeRouter
+from .router import HOST, PASSWORD, USERNAME, FakeRouter
 
 if TYPE_CHECKING:
-    from collections.abc import Generator
+    from collections.abc import Awaitable, Callable, Generator
+
+USER_INPUT = {
+    "host": HOST,
+    "username": USERNAME,
+    "password": PASSWORD,
+    "scan_interval": 20,
+    "timeout": 30,
+    "link_clients_by_mac": False,
+}
 
 
 @pytest.fixture(autouse=True)
-def fail_on_deprecated_usage(caplog: pytest.LogCaptureFixture) -> Generator:
-    """Fail the test when Home Assistant reports a deprecated use by the integration."""
+def fail_on_deprecated_usage(caplog) -> Generator:
     yield
-    reports = [
+    assert not [
         record.getMessage()
         for phase in ("setup", "call")
         for record in caplog.get_records(phase)
         if record.name == "homeassistant.helpers.frame"
     ]
-    assert not reports
 
 
-@pytest.fixture
-def snapshot() -> TpLinkDecoSnapshot:
-    """Return a snapshot with one client and one master node."""
-    return TpLinkDecoSnapshot(
-        clients=[make_client()],
-        nodes=[make_node()],
-        performance=make_performance(),
-    )
-
-
-@pytest.fixture
-def coordinator(snapshot: TpLinkDecoSnapshot) -> MagicMock:
-    """Return a mock coordinator exposing the snapshot as data."""
-    mock = MagicMock()
-    mock.data = snapshot
-    mock.last_update_success = True
-    return mock
-
-
-@pytest.fixture
+@pytest.fixture(autouse=True)
 def router() -> Generator[FakeRouter]:
     """Stand in for the network, so that no test reaches a real router."""
     router = FakeRouter()
     with router.on_the_network():
         yield router
         router.may_answer.set()
+
+
+@pytest.fixture
+def config_entry(hass) -> MockConfigEntry:
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title=HOST,
+        data=USER_INPUT,
+        unique_id=HOST,
+        version=1,
+        minor_version=3,
+    )
+    entry.add_to_hass(hass)
+    return entry
+
+
+@pytest.fixture
+async def loaded_entry(hass, config_entry) -> MockConfigEntry:
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    return config_entry
+
+
+@pytest.fixture
+def poll(hass, loaded_entry) -> Callable[[], Awaitable[None]]:
+    async def _poll() -> None:
+        await loaded_entry.runtime_data.coordinator.async_refresh()
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    return _poll
+
+
+@pytest.fixture
+async def resources(hass):
+    """Dashboard resources kept in storage, the default of Home Assistant."""
+    assert await async_setup_component(hass, "lovelace", {})
+    collection = hass.data[LOVELACE_DATA].resources
+    await collection.async_get_info()
+    return collection

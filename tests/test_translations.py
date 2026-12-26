@@ -1,10 +1,5 @@
-"""Tests keeping the translation locales and the entity keys in sync."""
-
-from __future__ import annotations
-
-import importlib
 import json
-import pkgutil
+import re
 from pathlib import Path
 
 import pytest
@@ -12,71 +7,115 @@ import pytest
 TRANSLATIONS_DIR = (
     Path(__file__).parent.parent / "custom_components" / "tplink_deco" / "translations"
 )
-TRANSLATED_PLATFORMS = ("binary_sensor", "sensor")
 
 
-def _flatten_keys(data: object, prefix: str = "") -> set[str]:
-    keys: set[str] = set()
+def _flatten_keys(data, prefix=""):
+    keys = set()
     if isinstance(data, dict):
-        for key, value in data.items():
-            full = f"{prefix}.{key}" if prefix else key
-            if isinstance(value, dict):
-                keys |= _flatten_keys(value, full)
+        for k, v in data.items():
+            full = f"{prefix}.{k}" if prefix else k
+            if isinstance(v, dict):
+                keys |= _flatten_keys(v, full)
             else:
                 keys.add(full)
     return keys
 
 
-def _translation_files() -> list[Path]:
+def _translation_files():
     return sorted(TRANSLATIONS_DIR.glob("*.json"))
 
 
-def _authored_entity_keys(platform: str) -> set[str]:
-    entity_section = json.loads(
-        (TRANSLATIONS_DIR / "en.json").read_text(encoding="utf-8"),
-    )["entity"]
-    return set(entity_section.get(platform, {}))
+def _key_sets():
+    return {
+        f.stem: _flatten_keys(json.loads(f.read_text(encoding="utf-8")))
+        for f in _translation_files()
+    }
 
 
-def _declared_entity_keys(platform: str) -> set[str]:
-    package = importlib.import_module(f"custom_components.tplink_deco.{platform}")
-    keys: set[str] = set()
-    for module_info in pkgutil.iter_modules(package.__path__):
-        module = importlib.import_module(f"{package.__name__}.{module_info.name}")
-        for candidate in vars(module).values():
-            if getattr(candidate, "__module__", None) != module.__name__:
-                continue
-            description = getattr(candidate, "entity_description", None)
-            translation_key = getattr(description, "translation_key", None)
-            if translation_key is not None:
-                keys.add(translation_key)
-    return keys
+def test_translations_directory_has_at_least_two_locales():
+    assert len(_translation_files()) >= 2
 
 
-def test_en_locale_exists() -> None:
+def test_en_locale_exists():
     assert (TRANSLATIONS_DIR / "en.json").exists()
 
 
 @pytest.mark.parametrize("locale", [f.stem for f in _translation_files()])
-def test_translation_locale_matches_en_keys(locale: str) -> None:
-    key_sets = {
-        f.stem: _flatten_keys(json.loads(f.read_text(encoding="utf-8")))
-        for f in _translation_files()
-    }
-    reference = key_sets["en"]
-    other = key_sets[locale]
+def test_translation_locale_matches_en_keys(locale):
+    sets = _key_sets()
+    reference = sets["en"]
+    other = sets[locale]
     missing = reference - other
     extra = other - reference
     assert not missing, f"{locale}.json is missing keys: {sorted(missing)}"
     assert not extra, f"{locale}.json has unexpected keys: {sorted(extra)}"
 
 
-@pytest.mark.parametrize("platform", TRANSLATED_PLATFORMS)
-def test_entity_translation_keys_match_authored_names(platform: str) -> None:
-    """Every key an entity declares is authored, and nothing authored is dead."""
-    authored = _authored_entity_keys(platform)
-    declared = _declared_entity_keys(platform)
-    unauthored = declared - authored
-    dead = authored - declared
-    assert not unauthored, f"{platform} keys missing from en.json: {sorted(unauthored)}"
-    assert not dead, f"en.json has unused {platform} keys: {sorted(dead)}"
+def _authored_entity_keys() -> set[tuple[str, str]]:
+    """Return every `(platform, key)` pair `en.json` defines under `entity`."""
+    entity_section = json.loads(
+        (TRANSLATIONS_DIR / "en.json").read_text(encoding="utf-8"),
+    )["entity"]
+    return {
+        (platform, key) for platform, blocks in entity_section.items() for key in blocks
+    }
+
+
+async def test_entity_translation_keys_and_authored_names_agree(
+    hass,
+    loaded_entry,
+):
+    """
+    Every translation key an entity asks for is authored, and vice versa.
+
+    Read from the entity registry rather than the classes: Home
+    Assistant rewrites `_attr_translation_key` into a property, so
+    inspecting the class attribute finds a descriptor and quietly checks
+    nothing. Comparing the locales against each other cannot catch this
+    either — a key missing from both sides matches, and the entity falls
+    back to its device-class name while the authored one never shows.
+    """
+    from homeassistant.helpers import entity_registry as er
+
+    registry = er.async_get(hass)
+    requested = {
+        (entry.domain, entry.translation_key)
+        for entry in registry.entities.values()
+        if entry.platform == "tplink_deco" and entry.translation_key is not None
+    }
+    assert requested, "the integration registered no translated entity"
+    authored = _authored_entity_keys()
+    assert not requested - authored, (
+        f"entities ask for keys en.json does not define: {sorted(requested - authored)}"
+    )
+    assert not authored - requested, (
+        f"en.json defines keys no entity asks for: {sorted(authored - requested)}"
+    )
+
+
+def test_no_empty_translation_values():
+    for path in _translation_files():
+        data = json.loads(path.read_text(encoding="utf-8"))
+        for key in _flatten_keys(data):
+            value = data
+            for part in key.split("."):
+                value = value[part]
+            assert value, f"{path.name} has empty value for {key}"
+
+
+def _placeholders(data: dict, prefix: str = "") -> dict[str, set[str]]:
+    found: dict[str, set[str]] = {}
+    for key, value in data.items():
+        if isinstance(value, dict):
+            found |= _placeholders(value, f"{prefix}{key}.")
+        else:
+            found[f"{prefix}{key}"] = set(re.findall(r"{(\w+)}", value))
+    return found
+
+
+@pytest.mark.parametrize("path", _translation_files(), ids=lambda path: path.stem)
+def test_placeholders_match_en(path):
+    """A renamed placeholder passes the key check and reaches the user in braces."""
+    english = json.loads((TRANSLATIONS_DIR / "en.json").read_text(encoding="utf-8"))
+    locale = json.loads(path.read_text(encoding="utf-8"))
+    assert _placeholders(locale) == _placeholders(english)

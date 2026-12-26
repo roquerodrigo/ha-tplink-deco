@@ -67,6 +67,9 @@
                     "link_clients_by_mac": "Link clients to other integrations' devices"
                 },
                 "data_description": {
+                    "host": "IP address or host name of the main Deco on your network.",
+                    "username": "User name of the web admin page of the Deco.",
+                    "password": "Password of the web admin page of the Deco.",
                     "scan_interval": "How often Home Assistant polls the router, in seconds. Larger networks take longer to answer, so raise this value if updates overlap with each other.",
                     "timeout": "How long, in seconds, to wait for each router response before giving up. Raise it on networks with many connected clients.",
                     "link_clients_by_mac": "Each connected device is registered with its MAC address, so Home Assistant links it to the device another integration (WiZ, Shelly, ESPHome...) registers for the same hardware. Clients then hang from the main Deco instead of being nested under it."
@@ -84,6 +87,9 @@
                     "link_clients_by_mac": "Link clients to other integrations' devices"
                 },
                 "data_description": {
+                    "host": "It has to stay the same. To change it, use **Reconfigure** on the integration page.",
+                    "username": "User name of the web admin page of the Deco.",
+                    "password": "The current password of the web admin page of the Deco.",
                     "scan_interval": "How often Home Assistant polls the router, in seconds. Larger networks take longer to answer, so raise this value if updates overlap with each other.",
                     "timeout": "How long, in seconds, to wait for each router response before giving up. Raise it on networks with many connected clients.",
                     "link_clients_by_mac": "Each connected device is registered with its MAC address, so Home Assistant links it to the device another integration (WiZ, Shelly, ESPHome...) registers for the same hardware. Clients then hang from the main Deco instead of being nested under it."
@@ -99,6 +105,8 @@
                     "link_clients_by_mac": "Link clients to other integrations' devices"
                 },
                 "data_description": {
+                    "host": "IP address or host name of the main Deco on your network.",
+                    "username": "User name of the web admin page of the Deco.",
                     "password": "Leave blank to keep the current password.",
                     "scan_interval": "How often Home Assistant polls the router, in seconds. Larger networks take longer to answer, so raise this value if updates overlap with each other.",
                     "timeout": "How long, in seconds, to wait for each router response before giving up. Raise it on networks with many connected clients.",
@@ -116,6 +124,14 @@
             "reauth_successful": "Reauthentication completed successfully.",
             "reconfigure_successful": "Reconfiguration completed successfully.",
             "unique_id_mismatch": "The entered address belongs to a different router than the one being reauthenticated."
+        }
+    },
+    "exceptions": {
+        "invalid_auth": {
+            "message": "The router rejected the username or the password."
+        },
+        "update_failed": {
+            "message": "Unable to update the mesh. {error}"
         }
     }
 }
