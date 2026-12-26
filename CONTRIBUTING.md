@@ -9,8 +9,8 @@ with:
 
 - the Home Assistant version, the integration version and the Deco model;
 - what you did, what you expected and what happened;
-- the diagnostics downloaded from the integration's menu (the password is
-  redacted) and the relevant log lines.
+- the diagnostics downloaded from the integration's menu (the password, the
+  addresses and the names are redacted) and the relevant log lines.
 
 ## Development setup
 
@@ -32,7 +32,7 @@ Run these before opening a pull request. CI runs the same ones, and
 ```bash
 uv run ruff format .                         # format
 uv run ruff check . --fix                    # lint
-uv run mypy custom_components/tplink_deco    # type-check
+uv run mypy                                  # type-check
 uv run pytest                                # tests, coverage must stay at 90 % or more
 ```
 
