@@ -92,8 +92,14 @@ class TpLinkDecoSnapshotCoordinator(DataUpdateCoordinator[TpLinkDecoSnapshot]):
             len(snapshot.nodes),
             "with" if snapshot.performance else "without",
         )
+        # A client that joined the mesh did not leave for a moment.
+        clients = {
+            mac: client
+            for mac, client in self._clients.update(snapshot.clients).items()
+            if mac in snapshot.clients or mac not in snapshot.nodes
+        }
         return TpLinkDecoSnapshot(
-            clients=self._speeds.update(self._clients.update(snapshot.clients)),
+            clients=self._speeds.update(clients),
             nodes=self._nodes.update(snapshot.nodes),
             performance=snapshot.performance,
         )

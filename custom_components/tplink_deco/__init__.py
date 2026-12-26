@@ -69,6 +69,7 @@ async def async_setup_entry(
     def _async_sync_devices() -> None:
         registry_sync.sync(coordinator.data)
 
+    # Before the platforms, whose entities need the device of a new node.
     entry.async_on_unload(coordinator.async_add_listener(_async_sync_devices))
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

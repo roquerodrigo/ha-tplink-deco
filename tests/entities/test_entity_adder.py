@@ -130,6 +130,21 @@ async def test_what_connects_for_the_first_time(router, poll, keys):
     assert keys("02:00:00:00:00:C0")[0] == NODE_KEYS
 
 
+async def test_a_client_that_joins_the_mesh_becomes_a_node_at_once(
+    hass, router, loaded_entry, poll, keys, caplog
+):
+    router.clients.append(make_client(mac=TABLET_MAC, name="Tablet"))
+    await poll()
+    router.clients.pop()
+    router.nodes.append(
+        make_node(mac=TABLET_MAC, role="slave", bssid_2g="", bssid_5g="")
+    )
+    await poll()
+    await poll()
+    assert keys(TABLET_MAC) == (NODE_KEYS, NODE_KEYS)
+    assert not [record for record in caplog.records if record.levelname == "ERROR"]
+
+
 @pytest.mark.parametrize("mac", [MASTER_MAC, SATELLITE_MAC])
 async def test_a_client_that_is_also_a_node_shares_two_entities(
     hass, router, loaded_entry, poll, keys, caplog, mac
