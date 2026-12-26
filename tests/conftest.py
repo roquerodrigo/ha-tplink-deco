@@ -10,6 +10,7 @@ import pytest
 from custom_components.tplink_deco.api import TpLinkDecoSnapshot
 
 from .factories import make_client, make_node, make_performance
+from .router import FakeRouter
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -45,3 +46,12 @@ def coordinator(snapshot: TpLinkDecoSnapshot) -> MagicMock:
     mock.data = snapshot
     mock.last_update_success = True
     return mock
+
+
+@pytest.fixture
+def router() -> Generator[FakeRouter]:
+    """Stand in for the network, so that no test reaches a real router."""
+    router = FakeRouter()
+    with router.on_the_network():
+        yield router
+        router.may_answer.set()
