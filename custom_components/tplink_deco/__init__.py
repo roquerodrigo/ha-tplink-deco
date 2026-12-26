@@ -73,7 +73,6 @@ async def async_setup_entry(
     entry.async_on_unload(coordinator.async_add_listener(_async_sync_devices))
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    entry.async_on_unload(entry.add_update_listener(async_reload_entry))
     entry.async_create_background_task(
         hass,
         coordinator.async_refresh(),
@@ -98,14 +97,6 @@ async def async_unload_entry(
 ) -> bool:
     """Unload a config entry."""
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
-
-
-async def async_reload_entry(
-    hass: HomeAssistant,
-    entry: TpLinkDecoConfigEntry,
-) -> None:
-    """Reload a config entry that changed."""
-    await hass.config_entries.async_reload(entry.entry_id)
 
 
 async def async_remove_entry(
