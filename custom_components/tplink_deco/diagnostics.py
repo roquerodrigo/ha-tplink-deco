@@ -1,8 +1,6 @@
-"""Diagnostics for the TP-Link Deco integration."""
+"""Diagnostics support for tplink_deco."""
 
-from __future__ import annotations
-
-from typing import TYPE_CHECKING, TypedDict, cast
+from typing import TYPE_CHECKING
 
 from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.const import CONF_PASSWORD
@@ -10,34 +8,19 @@ from homeassistant.const import CONF_PASSWORD
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
-    from .data import TpLinkDecoConfigEntry
-
+    from .models import TpLinkDecoConfigEntry, TpLinkDecoDiagnosticsPayload
 
 TO_REDACT: frozenset[str] = frozenset({CONF_PASSWORD})
 
 
-class TpLinkDecoEntryDiagnostics(TypedDict):
-    """Redacted view of the config entry stored on disk."""
-
-    data: dict[str, str]
-    options: dict[str, str]
-
-
-class TpLinkDecoDiagnostics(TypedDict):
-    """Diagnostics payload returned to Home Assistant."""
-
-    entry: TpLinkDecoEntryDiagnostics
-
-
 async def async_get_config_entry_diagnostics(
-    hass: HomeAssistant,  # noqa: ARG001 -- HA diagnostics platform contract requires this parameter
+    hass: HomeAssistant,  # noqa: ARG001 -- part of the signature Home Assistant calls
     entry: TpLinkDecoConfigEntry,
-) -> TpLinkDecoDiagnostics:
-    """Return redacted diagnostics for a config entry."""
-    redacted = async_redact_data(dict(entry.data), TO_REDACT)
+) -> TpLinkDecoDiagnosticsPayload:
+    """Return the entry without its password."""
     return {
         "entry": {
-            "data": cast("dict[str, str]", redacted),
-            "options": cast("dict[str, str]", dict(entry.options)),
+            "data": async_redact_data(entry.data, TO_REDACT),
+            "options": async_redact_data(entry.options, TO_REDACT),
         },
     }

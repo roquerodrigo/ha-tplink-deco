@@ -17,7 +17,7 @@ repos:
 
       - id: mypy
         name: mypy
-        entry: uv run mypy custom_components/tplink_deco
+        entry: uv run mypy
         language: system
         pass_filenames: false
         types: [python]

@@ -1,38 +1,31 @@
-"""Total upload speed sensor for the TP-Link Deco network."""
-
-from __future__ import annotations
+"""Total upload speed sensor of the main node."""
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
-    SensorEntityDescription,
     SensorStateClass,
 )
 from homeassistant.const import UnitOfDataRate
-from tplink_deco_api import NetworkTotals
 
-from custom_components.tplink_deco.device import TpLinkDecoDecoDevice
+from ..entities import TpLinkDecoDecoEntity
 
 
-class TpLinkDecoDecoUploadSensor(TpLinkDecoDecoDevice, SensorEntity):
-    """Sensor for the total upload speed across all clients."""
+class TpLinkDecoDecoUploadSensor(TpLinkDecoDecoEntity, SensorEntity):
+    """Upload speed of the whole mesh."""
 
-    entity_description = SensorEntityDescription(
-        key="total_upload",
-        translation_key="total_upload",
-        device_class=SensorDeviceClass.DATA_RATE,
-        native_unit_of_measurement=UnitOfDataRate.KILOBITS_PER_SECOND,
-        suggested_unit_of_measurement=UnitOfDataRate.KILOBITS_PER_SECOND,
-        state_class=SensorStateClass.MEASUREMENT,
-        icon="mdi:upload-network",
-    )
+    _attr_translation_key = "total_upload"
+    _attr_icon = "mdi:upload-network"
+    _attr_device_class = SensorDeviceClass.DATA_RATE
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_native_unit_of_measurement = UnitOfDataRate.KILOBITS_PER_SECOND
+    _attr_suggested_unit_of_measurement = UnitOfDataRate.KILOBITS_PER_SECOND
 
     @property
     def unique_id(self) -> str:
-        """Return the unique entity ID."""
-        return f"{self._node_mac}_total_upload"
+        """Return a stable unique id for this entity."""
+        return f"{self._mac}_total_upload"
 
     @property
     def native_value(self) -> int:
-        """Return the total upload speed in kbps, summed across clients."""
-        return NetworkTotals.from_clients(self.coordinator.data.clients).up_speed
+        """Return the upload speed of every client together."""
+        return self.coordinator.data.upload_kbps

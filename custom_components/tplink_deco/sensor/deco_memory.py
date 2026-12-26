@@ -1,40 +1,31 @@
-"""Memory usage sensor for a TP-Link Deco node."""
+"""Memory usage sensor of the main node."""
 
-from __future__ import annotations
-
-from homeassistant.components.sensor import (
-    SensorEntity,
-    SensorEntityDescription,
-    SensorStateClass,
-)
+from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.const import PERCENTAGE
 
-from custom_components.tplink_deco.device import TpLinkDecoDecoDevice
+from ..entities import TpLinkDecoDecoEntity
 
 
-class TpLinkDecoDecoMemorySensor(TpLinkDecoDecoDevice, SensorEntity):
-    """Sensor for the memory usage of a TP-Link Deco node."""
+class TpLinkDecoDecoMemorySensor(TpLinkDecoDecoEntity, SensorEntity):
+    """Memory usage of the main node."""
 
-    entity_description = SensorEntityDescription(
-        key="mem_usage",
-        translation_key="mem_usage",
-        native_unit_of_measurement=PERCENTAGE,
-        state_class=SensorStateClass.MEASUREMENT,
-        icon="mdi:memory",
-    )
+    _attr_translation_key = "mem_usage"
+    _attr_icon = "mdi:memory"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_native_unit_of_measurement = PERCENTAGE
 
     @property
     def unique_id(self) -> str:
-        """Return the unique entity ID."""
-        return f"{self._node_mac}_mem_usage"
+        """Return a stable unique id for this entity."""
+        return f"{self._mac}_mem_usage"
 
     @property
     def available(self) -> bool:
-        """Stay unavailable until the router's performance figures arrive."""
+        """Return whether the router gave its performance, which some never do."""
         return super().available and self.coordinator.data.performance is not None
 
     @property
     def native_value(self) -> float | None:
-        """Return the memory usage percentage."""
+        """Return the memory usage."""
         performance = self.coordinator.data.performance
-        return round(performance.mem_usage * 100, 1) if performance else None
+        return performance.memory_percent if performance else None
