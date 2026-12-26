@@ -49,6 +49,7 @@ async def async_setup_entry(
         password=config["password"],
         timeout=float(config.get("timeout", DEFAULT_TIMEOUT_SECONDS)),
     )
+    entry.async_on_unload(client.async_close)
     coordinator = TpLinkDecoSnapshotCoordinator(
         hass=hass,
         config_entry=entry,
