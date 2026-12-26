@@ -1,5 +1,39 @@
 # Changelog
 
+## [2.0.0](https://github.com/roquerodrigo/ha-tplink-deco/compare/v1.13.0...v2.0.0) (2026-12-26)
+
+This release requires Home Assistant 2026.12.3, fixes missing entities and router connection problems, and makes diagnostics more informative and private.
+
+### Breaking changes
+
+- Home Assistant 2026.12.3 or newer is now required, so update it before installing; existing setups do not need to be configured again. ([#176](https://github.com/roquerodrigo/ha-tplink-deco/pull/176))
+
+### New features
+
+- Diagnostics now describe clients, Deco nodes and performance, and can be downloaded even when setup has failed. ([#176](https://github.com/roquerodrigo/ha-tplink-deco/pull/176))
+
+### Improvements
+
+- Diagnostics no longer include device names, IP addresses, MAC addresses, the router address or the user name. ([#176](https://github.com/roquerodrigo/ha-tplink-deco/pull/176))
+- The setup form validates the router faster, as it no longer waits for CPU and memory figures. ([#176](https://github.com/roquerodrigo/ha-tplink-deco/pull/176))
+
+### Bug fixes
+
+- Deleted clients and returning Deco nodes now recover all their entities without reloading the integration. ([#176](https://github.com/roquerodrigo/ha-tplink-deco/pull/176))
+- Deleting the device of a replaced main Deco no longer leaves its clients without entities until a reload. ([#176](https://github.com/roquerodrigo/ha-tplink-deco/pull/176))
+- A client that becomes a Deco node, or a newly elected main Deco, now gets its entities without a reload. ([#176](https://github.com/roquerodrigo/ha-tplink-deco/pull/176))
+- A device listed as both client and Deco node no longer logs errors or changes its name on every update. ([#176](https://github.com/roquerodrigo/ha-tplink-deco/pull/176))
+- After the router address is changed through Reconfigure, reauthentication works again and the same router cannot be added twice. ([#176](https://github.com/roquerodrigo/ha-tplink-deco/pull/176))
+- Reauthentication and reconfiguration now reload the integration only once, avoiding extra sign-ins that log you out of the Deco app. ([#176](https://github.com/roquerodrigo/ha-tplink-deco/pull/176))
+- Pending updates no longer sign in to the router after the integration is unloaded or reloaded. ([#176](https://github.com/roquerodrigo/ha-tplink-deco/pull/176))
+- Error messages and logs no longer expose the session token through the router request address. ([#176](https://github.com/roquerodrigo/ha-tplink-deco/pull/176))
+- When the router answers setup with an error, the form now suggests checking the credentials instead of reporting a connection failure. ([#176](https://github.com/roquerodrigo/ha-tplink-deco/pull/176))
+- An expired session answered with a web page now recovers automatically instead of failing until a reload. ([#176](https://github.com/roquerodrigo/ha-tplink-deco/pull/176))
+- A router that does not report CPU and memory use no longer makes all entities unavailable or forces repeated sign-ins. ([#176](https://github.com/roquerodrigo/ha-tplink-deco/pull/176))
+- A router outage is now logged once instead of on every update. ([#176](https://github.com/roquerodrigo/ha-tplink-deco/pull/176))
+- Deleting a device while the integration is not loaded no longer fails with an unexpected error. ([#176](https://github.com/roquerodrigo/ha-tplink-deco/pull/176))
+- The dashboard card is now refreshed whenever it changes, and outdated copies are no longer loaded alongside it. ([#176](https://github.com/roquerodrigo/ha-tplink-deco/pull/176))
+
 ## [1.13.0](https://github.com/roquerodrigo/ha-tplink-deco/compare/v1.12.2...v1.13.0) (2026-12-20)
 
 ### New features
