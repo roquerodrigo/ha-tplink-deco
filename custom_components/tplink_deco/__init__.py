@@ -40,7 +40,7 @@ async def async_setup_entry(
 ) -> bool:
     """Set up a mesh from a config entry."""
     integration = async_get_loaded_integration(hass, entry.domain)
-    await TpLinkDecoCardRegistration(hass, str(integration.version)).async_register()
+    await TpLinkDecoCardRegistration(hass).async_register(str(integration.version))
 
     config = cast("TpLinkDecoConfigData", entry.data)
     client = TpLinkDecoApiClient(
@@ -110,8 +110,7 @@ async def async_remove_entry(
     """Take the card out of the dashboards when the last entry is removed."""
     if hass.config_entries.async_entries(DOMAIN):
         return
-    integration = async_get_loaded_integration(hass, DOMAIN)
-    await TpLinkDecoCardRegistration(hass, str(integration.version)).async_remove()
+    await TpLinkDecoCardRegistration(hass).async_remove()
 
 
 async def async_remove_config_entry_device(

@@ -1,9 +1,14 @@
 """Registration of the bundled Lovelace card with the frontend."""
 
+import hashlib
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
-from homeassistant.components.frontend import add_extra_js_url
+from homeassistant.components.frontend import (
+    DATA_EXTRA_MODULE_URL,
+    add_extra_js_url,
+    remove_extra_js_url,
+)
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.components.lovelace import LOVELACE_DATA
 from homeassistant.components.lovelace.resources import ResourceStorageCollection
@@ -16,47 +21,49 @@ if TYPE_CHECKING:
     from .dashboard_resource import TpLinkDecoDashboardResource
 
 _STATIC_PATH_REGISTERED_KEY = f"{DOMAIN}_static_path_registered"
-_EXTRA_MODULE_REGISTERED_KEY = f"{DOMAIN}_extra_module_registered"
-_CARD_URL = f"{STATIC_URL_PREFIX}/tplink-deco-card.js"
+_CARD_FILE_NAME = "tplink-deco-card.js"
+_CARD_URL = f"{STATIC_URL_PREFIX}/{_CARD_FILE_NAME}"
 _WWW_DIR = Path(__file__).parent.parent / "www"
 
 
 class TpLinkDecoCardRegistration:
     """
-    Serve the bundled card and keep it registered on dashboards.
+    Serve the bundled card and keep it registered on the dashboards.
 
-    The card is registered as a Lovelace dashboard resource instead of an
-    extra frontend module: extra modules are embedded in index.html only for
-    pages served after this integration has started setting up, so a
-    dashboard opened while Home Assistant was still starting rendered a
-    configuration error until a manual reload. Dashboard resources persist
-    in storage and are fetched on every dashboard load, which closes that
-    startup window. add_extra_js_url() remains only as the fallback for
-    YAML-mode resources, which cannot be managed programmatically.
+    The card is a dashboard resource of Lovelace, and not an extra module of the
+    frontend: extra modules only reach the pages served after this integration is
+    set up, so a dashboard opened while Home Assistant was starting would lack
+    the card. Resources persist in storage and are fetched on every dashboard
+    load. add_extra_js_url() is the fallback for resources in YAML mode, which
+    code cannot manage.
     """
 
-    def __init__(self, hass: HomeAssistant, version: str) -> None:
-        """Initialize the registration for one card version."""
+    def __init__(self, hass: HomeAssistant) -> None:
+        """Initialize the registration."""
         self._hass = hass
-        self._versioned_url = f"{_CARD_URL}?v={version}"
 
-    async def async_register(self) -> None:
-        """Serve the card files and ensure dashboards can load them."""
+    async def async_register(self, version: str) -> None:
+        """
+        Serve the card files and make sure the dashboards load them.
+
+        The URL carries the version of the integration and the content of the
+        card: the files are served with cache headers, and only a new URL makes a
+        browser fetch a card that changed without a new version.
+        """
         await self._async_register_static_path()
+        fingerprint = await self._hass.async_add_executor_job(_card_fingerprint)
+        url = f"{_CARD_URL}?v={version}-{fingerprint}"
         if (resources := self._storage_resources()) is None:
-            self._register_extra_module()
+            self._register_extra_module(url)
         else:
-            await self._async_ensure_resource(resources)
+            await self._async_ensure_resource(resources, url)
 
     async def async_remove(self) -> None:
         """Drop the dashboard resource of the card."""
         if (resources := self._storage_resources()) is None:
             return
-        if not resources.loaded:
-            await resources.async_load()
-        for item in _resource_items(resources):
-            if item["url"].startswith(_CARD_URL):
-                await resources.async_delete_item(item["id"])
+        for item in await _async_card_resources(resources):
+            await resources.async_delete_item(item["id"])
 
     async def _async_register_static_path(self) -> None:
         if self._hass.data.get(_STATIC_PATH_REGISTERED_KEY):
@@ -66,11 +73,16 @@ class TpLinkDecoCardRegistration:
         )
         self._hass.data[_STATIC_PATH_REGISTERED_KEY] = True
 
-    def _register_extra_module(self) -> None:
-        if self._hass.data.get(_EXTRA_MODULE_REGISTERED_KEY):
-            return
-        add_extra_js_url(self._hass, self._versioned_url)
-        self._hass.data[_EXTRA_MODULE_REGISTERED_KEY] = True
+    def _register_extra_module(self, url: str) -> None:
+        registered = {
+            module
+            for module in self._hass.data[DATA_EXTRA_MODULE_URL].urls
+            if _is_card_url(module)
+        }
+        for stale in registered - {url}:
+            remove_extra_js_url(self._hass, stale)
+        if url not in registered:
+            add_extra_js_url(self._hass, url)
 
     def _storage_resources(self) -> ResourceStorageCollection | None:
         if (lovelace := self._hass.data.get(LOVELACE_DATA)) is None:
@@ -81,26 +93,31 @@ class TpLinkDecoCardRegistration:
         return resources
 
     async def _async_ensure_resource(
-        self, resources: ResourceStorageCollection
+        self, resources: ResourceStorageCollection, url: str
     ) -> None:
-        if not resources.loaded:
-            await resources.async_load()
-        for item in _resource_items(resources):
-            if not item["url"].startswith(_CARD_URL):
-                continue
-            if item["url"] != self._versioned_url:
-                await resources.async_update_item(
-                    item["id"], {"url": self._versioned_url}
-                )
-            return
-        await resources.async_create_item(
-            {"res_type": "module", "url": self._versioned_url}
-        )
+        card_resources = await _async_card_resources(resources)
+        if not card_resources:
+            await resources.async_create_item({"res_type": "module", "url": url})
+        elif card_resources[0]["url"] != url:
+            await resources.async_update_item(card_resources[0]["id"], {"url": url})
 
 
-def _resource_items(
+def _card_fingerprint() -> str:
+    return hashlib.sha256((_WWW_DIR / _CARD_FILE_NAME).read_bytes()).hexdigest()[:8]
+
+
+def _is_card_url(url: str) -> bool:
+    """Tell whether a URL points at the card, in any version."""
+    return url.partition("?")[0] == _CARD_URL
+
+
+async def _async_card_resources(
     resources: ResourceStorageCollection,
 ) -> list[TpLinkDecoDashboardResource]:
-    return [
+    """Return the stored resources that point at the card, in any version."""
+    # The only public method that loads the collection from disk just once.
+    await resources.async_get_info()
+    items = [
         cast("TpLinkDecoDashboardResource", item) for item in resources.async_items()
     ]
+    return [item for item in items if _is_card_url(item["url"])]
