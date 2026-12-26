@@ -9,10 +9,10 @@ package = false
 
 [dependency-groups]
 dev = [
-    "homeassistant==2026.12.2",
+    "homeassistant==2026.12.3",
     "pre-commit==4.7.0",
     "pytest-cov==7.1.0",
-    "pytest-homeassistant==2026.12.2",
+    "pytest-homeassistant[bluetooth]==2026.12.3",
     "tplink-deco-api==2.2.0",
 ]
 lint = [
@@ -26,6 +26,7 @@ asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = [
+    # Home Assistant installs its httpx alias before respx may be imported.
     "-p",
     "no:respx",
     "--cov=custom_components/tplink_deco",
@@ -53,6 +54,7 @@ module = "tests.*"
 disallow_untyped_defs = false
 check_untyped_defs = false
 
+# Ruff config mirrors Home Assistant core's pyproject.toml.
 [tool.ruff]
 target-version = "py314"
 
@@ -61,7 +63,14 @@ exclude = ["*.md"]  # ruff 0.16 formats Python blocks in Markdown; docs keep the
 
 [tool.ruff.lint]
 select = ["ALL"]
-ignore = ["ANN401", "D203", "D212", "COM812", "ISC001", "CPY001"]
+ignore = [
+    "ANN401",  # Dynamically typed expressions (typing.Any) are disallowed
+    "D203",    # no-blank-line-before-class (incompatible with formatter)
+    "D212",    # multi-line-summary-first-line (incompatible with formatter)
+    "COM812",  # incompatible with formatter
+    "ISC001",  # incompatible with formatter
+    "CPY001",  # copyright headers are not used in this project
+]
 
 [tool.ruff.lint.flake8-pytest-style]
 fixture-parentheses = false

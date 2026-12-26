@@ -29,7 +29,7 @@ Deco's web admin page, so nothing goes through TP-Link's cloud.
 
 ## Requirements
 
-- Home Assistant 2026.12.2 or newer.
+- Home Assistant 2026.12.3 or newer.
 - A TP-Link Deco mesh network that Home Assistant can reach.
 - The IP address of the main Deco and the user name and password of its web
   admin page.
