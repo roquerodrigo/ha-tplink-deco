@@ -49,7 +49,7 @@ def build_client_device_info(
         info = ChildDeviceInfo(identifiers=identifiers, parent_device_id=parent_id)
     else:
         info = DeviceInfo(identifiers=identifiers)
-    if client is not None:
+    if client is not None and mac not in snapshot.nodes:
         # Without a name, Home Assistant would use the title of the entry.
         info.name = client.name or ""
     return info

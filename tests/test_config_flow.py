@@ -104,3 +104,10 @@ async def test_a_wrong_password(hass, router):
     result = await _submit(hass, flow, {**USER_INPUT, "password": "wrong"})
     assert result["errors"] == {"base": "auth"}
     assert router.logins == 1
+
+
+async def test_a_new_address_keeps_the_title_the_user_gave(hass, loaded_entry):
+    hass.config_entries.async_update_entry(loaded_entry, title="Home")
+    flow = await loaded_entry.start_reconfigure_flow(hass)
+    await _submit(hass, flow, {**USER_INPUT, "host": OTHER_HOST})
+    assert loaded_entry.title == "Home"
