@@ -5,6 +5,7 @@ from .exceptions import (
     TpLinkDecoApiClientAuthenticationError,
     TpLinkDecoApiClientCommunicationError,
     TpLinkDecoApiClientError,
+    TpLinkDecoApiClientResponseError,
 )
 
 __all__ = [
@@ -12,4 +13,5 @@ __all__ = [
     "TpLinkDecoApiClientAuthenticationError",
     "TpLinkDecoApiClientCommunicationError",
     "TpLinkDecoApiClientError",
+    "TpLinkDecoApiClientResponseError",
 ]

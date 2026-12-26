@@ -10,6 +10,7 @@ from .api import (
     TpLinkDecoApiClientAuthenticationError,
     TpLinkDecoApiClientCommunicationError,
     TpLinkDecoApiClientError,
+    TpLinkDecoApiClientResponseError,
 )
 from .const import DEFAULT_TIMEOUT_SECONDS, DOMAIN, LOGGER
 from .flows import build_router_schema
@@ -144,6 +145,9 @@ class TpLinkDecoFlowHandler(ConfigFlow, domain=DOMAIN):
         except TpLinkDecoApiClientCommunicationError as exception:
             LOGGER.debug("Router unreachable: %s", exception)
             return {"base": "connection"}
+        except TpLinkDecoApiClientResponseError as exception:
+            LOGGER.debug("Router refused the request: %s", exception)
+            return {"base": "refused"}
         except TpLinkDecoApiClientError:
             LOGGER.exception("Failed to validate the router")
             return {"base": "unknown"}

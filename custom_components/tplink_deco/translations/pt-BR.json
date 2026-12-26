@@ -117,6 +117,7 @@
         "error": {
             "auth": "Usuário ou senha incorretos.",
             "connection": "Não foi possível conectar ao roteador.",
+            "refused": "O roteador respondeu com um erro. Confira o usuário e a senha e tente novamente.",
             "unknown": "Erro desconhecido."
         },
         "abort": {

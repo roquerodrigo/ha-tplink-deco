@@ -89,10 +89,10 @@ class TpLinkDecoApiClient:
             return self._read(self._login(), include_performance=include_performance)
         except (DecoError, OSError) as exception:
             self._session = None
-            raise translate_error(exception, self._timeout) from exception
+            raise translate_error(exception, self._timeout) from None
         except ValueError as exception:
             # The library lets this through when the answer is not JSON.
-            raise translate_error(exception, self._timeout) from exception
+            raise translate_error(exception, self._timeout) from None
 
     def _login(self) -> DecoClient:
         """Open a session and keep it for the next snapshots."""

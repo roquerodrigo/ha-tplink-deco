@@ -9,6 +9,7 @@ from .conftest import USER_INPUT
 from .router import (
     HOST,
     OTHER_HOST,
+    TOKEN,
     api_error,
     html_page,
     http_status,
@@ -97,6 +98,19 @@ async def test_the_limits_of_the_seconds(hass, router, field, lowest, highest):
 async def test_the_form_waits_as_long_as_the_user_asked(hass, router):
     await _submit(hass, await _start_user_flow(hass), {**USER_INPUT, "timeout": 45})
     assert router.timeouts == [45, 45]
+
+
+@ERRORS
+async def test_user_recovers_from_an_error(hass, router, failure, error, caplog):
+    flow = await _start_user_flow(hass)
+    router.failures["get_client_list"] = failure
+    result = await _submit(hass, flow, USER_INPUT)
+    assert result["errors"] == {"base": error}
+    assert result["data_schema"]({"password": "x"})["host"] == HOST
+    router.failures.clear()
+    result = await _submit(hass, flow, USER_INPUT)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert TOKEN not in caplog.text
 
 
 async def test_a_wrong_password(hass, router):
