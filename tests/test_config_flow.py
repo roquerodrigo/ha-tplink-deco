@@ -106,6 +106,15 @@ async def test_a_wrong_password(hass, router):
     assert router.logins == 1
 
 
+async def test_a_configured_router_is_recognized_without_a_login(
+    hass, router, config_entry
+):
+    result = await _submit(hass, await _start_user_flow(hass), USER_INPUT)
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+    assert router.logins == 0
+
+
 @pytest.mark.parametrize(
     ("start", "reason"),
     [
@@ -152,8 +161,63 @@ async def test_an_error_keeps_the_entry_and_the_form(hass, router, loaded_entry,
     assert result["type"] is FlowResultType.ABORT
 
 
+async def test_reauth_refuses_another_address(hass, router, loaded_entry):
+    flow = await loaded_entry.start_reauth_flow(hass)
+    router.logins = 0
+    result = await _submit(hass, flow, {**USER_INPUT, "host": OTHER_HOST})
+    assert result["reason"] == "unique_id_mismatch"
+    assert loaded_entry.data == USER_INPUT
+    assert router.logins == 0
+
+
+async def test_a_router_that_changed_its_address(hass, router, loaded_entry):
+    """The next reauth finds it, and it cannot be added twice."""
+    moved = {**USER_INPUT, "host": OTHER_HOST}
+    flow = await loaded_entry.start_reconfigure_flow(hass)
+    result = await _submit(hass, flow, moved)
+    assert result["reason"] == "reconfigure_successful"
+    assert loaded_entry.data == moved
+    assert loaded_entry.unique_id == OTHER_HOST
+    assert loaded_entry.title == OTHER_HOST
+
+    flow = await loaded_entry.start_reauth_flow(hass)
+    assert (await _submit(hass, flow, moved))["reason"] == "reauth_successful"
+    result = await _submit(hass, await _start_user_flow(hass), moved)
+    assert result["reason"] == "already_configured"
+    # Another router may be at the address it left.
+    result = await _submit(hass, await _start_user_flow(hass), USER_INPUT)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+
+
 async def test_a_new_address_keeps_the_title_the_user_gave(hass, loaded_entry):
     hass.config_entries.async_update_entry(loaded_entry, title="Home")
     flow = await loaded_entry.start_reconfigure_flow(hass)
     await _submit(hass, flow, {**USER_INPUT, "host": OTHER_HOST})
     assert loaded_entry.title == "Home"
+
+
+async def test_a_router_never_takes_the_address_of_another(
+    hass, router, loaded_entry, other_entry
+):
+    flow = await loaded_entry.start_reconfigure_flow(hass)
+    router.logins = 0
+    result = await _submit(hass, flow, {**USER_INPUT, "host": OTHER_HOST})
+    assert result["reason"] == "already_configured"
+    assert loaded_entry.data == USER_INPUT
+    assert router.logins == 0
+
+
+@BOTH
+async def test_a_router_that_was_added_twice_can_still_be_edited(
+    hass, loaded_entry, start
+):
+    """The migration leaves the second entry of an address without a unique id."""
+    twin = MockConfigEntry(
+        domain=DOMAIN, data=USER_INPUT, unique_id=None, version=1, minor_version=3
+    )
+    twin.add_to_hass(hass)
+    flow = await getattr(twin, start)(hass)
+    result = await _submit(hass, flow, {**USER_INPUT, "scan_interval": 60})
+    assert result["reason"].endswith("_successful")
+    assert twin.data["scan_interval"] == 60
+    assert twin.unique_id is None

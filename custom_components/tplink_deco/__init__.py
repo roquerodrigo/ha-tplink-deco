@@ -17,7 +17,7 @@ from .devices import (
     macs_of,
     register_node,
 )
-from .migrations import remove_link_devices_option
+from .migrations import migrate_host_unique_id, remove_link_devices_option
 from .models import TpLinkDecoData
 
 if TYPE_CHECKING:
@@ -88,6 +88,8 @@ async def async_migrate_entry(
     """Bring an entry of an earlier version to the current one."""
     if entry.minor_version == 1:
         remove_link_devices_option(hass, entry)
+    if entry.minor_version == 2:  # noqa: PLR2004 -- the version each migration starts from
+        migrate_host_unique_id(hass, entry)
     return True
 
 

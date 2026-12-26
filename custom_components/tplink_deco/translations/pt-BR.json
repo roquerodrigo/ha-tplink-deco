@@ -123,7 +123,7 @@
             "already_configured": "Este roteador já está configurado.",
             "reauth_successful": "Reautenticação concluída com sucesso.",
             "reconfigure_successful": "Reconfiguração concluída com sucesso.",
-            "unique_id_mismatch": "O endereço informado pertence a um roteador diferente do que está sendo reautenticado."
+            "unique_id_mismatch": "A reautenticação não altera o endereço do roteador. Para isso, use **Reconfigurar** na página da integração."
         }
     },
     "exceptions": {
