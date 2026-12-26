@@ -62,6 +62,17 @@ async def test_who_leaves_for_a_moment_keeps_the_last_state(
     assert SATELLITE_MAC not in coordinator.data.nodes
 
 
+async def test_a_client_that_joined_the_mesh_did_not_leave(router, loaded_entry, poll):
+    router.clients[0] = dataclasses.replace(router.clients[0], mac=SATELLITE_MAC)
+    await poll()
+    coordinator = loaded_entry.runtime_data.coordinator
+    assert SATELLITE_MAC in coordinator.data.clients
+    router.clients.pop(0)
+    await poll()
+    assert SATELLITE_MAC not in coordinator.data.clients
+    assert PHONE_MAC in coordinator.data.clients
+
+
 async def test_the_speeds_are_averages(router, loaded_entry, poll):
     coordinator = loaded_entry.runtime_data.coordinator
     router.clients[0] = dataclasses.replace(

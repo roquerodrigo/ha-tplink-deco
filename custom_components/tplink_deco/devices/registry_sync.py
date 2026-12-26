@@ -6,6 +6,7 @@ from homeassistant.helpers import device_registry as dr
 
 from ..const import DOMAIN, LOGGER
 from .lookup import find_device
+from .node_registration import register_node
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -27,7 +28,9 @@ class TpLinkDecoDeviceRegistrySync:
     otherwise keep the old description until the entry is reloaded. Only the name
     of the integration changes; one the user gave keeps taking precedence.
 
-    A client or node without a device is left to the platforms.
+    A node that joins the mesh gets its device here, before the platforms add its
+    entities. The devices of the clients are left to the platforms, which know
+    whether the user removed them.
     """
 
     def __init__(self, hass: HomeAssistant, entry: TpLinkDecoConfigEntry) -> None:
@@ -61,6 +64,7 @@ class TpLinkDecoDeviceRegistrySync:
             (DOMAIN, node.mac), self._entry.entry_id
         )
         if device is None:
+            register_node(self._hass, self._entry, node)
             return
         registry.async_update_device(
             device.id,
