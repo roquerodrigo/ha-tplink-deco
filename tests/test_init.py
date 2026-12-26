@@ -134,6 +134,13 @@ async def test_a_device_nobody_provides_can_be_removed(hass, loaded_entry, ident
     assert await async_remove_config_entry_device(hass, loaded_entry, device)
 
 
+async def test_a_device_can_be_removed_while_the_entry_is_not_loaded(
+    hass, loaded_entry
+):
+    assert await hass.config_entries.async_unload(loaded_entry.entry_id)
+    assert await _can_remove(hass, loaded_entry, PHONE_MAC)
+
+
 async def test_an_entry_that_never_loaded_can_be_removed(hass, config_entry):
     assert await hass.config_entries.async_remove(config_entry.entry_id)
     assert not hass.config_entries.async_entries(DOMAIN)
