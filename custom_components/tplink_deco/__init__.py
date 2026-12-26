@@ -3,6 +3,7 @@
 from datetime import timedelta
 from typing import TYPE_CHECKING, cast
 
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import Platform
 from homeassistant.core import callback
 from homeassistant.loader import async_get_loaded_integration
@@ -122,8 +123,10 @@ async def async_remove_config_entry_device(
     Allow deleting the device of a client that is offline or of a node that left.
 
     One the router still reports as active is refused, since the next poll would
-    bring its device back.
+    bring its device back. While the entry is not loaded, nothing tells which are.
     """
+    if entry.state is not ConfigEntryState.LOADED:
+        return True
     snapshot = entry.runtime_data.coordinator.data
     return not any(
         mac in snapshot.nodes
