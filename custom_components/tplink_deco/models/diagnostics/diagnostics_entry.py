@@ -9,5 +9,7 @@ if TYPE_CHECKING:
 class TpLinkDecoDiagnosticsEntry(TypedDict):
     """Entry section of the diagnostics dump."""
 
+    version: int
+    minor_version: int
     data: JsonObject
     options: JsonObject

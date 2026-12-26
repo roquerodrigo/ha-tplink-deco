@@ -3,6 +3,7 @@
 from .config import TpLinkDecoConfigData
 from .diagnostics import (
     TpLinkDecoDiagnosticsEntry,
+    TpLinkDecoDiagnosticsMesh,
     TpLinkDecoDiagnosticsPayload,
 )
 from .json_types import JsonObject
@@ -21,6 +22,7 @@ __all__ = [
     "TpLinkDecoConfigEntry",
     "TpLinkDecoData",
     "TpLinkDecoDiagnosticsEntry",
+    "TpLinkDecoDiagnosticsMesh",
     "TpLinkDecoDiagnosticsPayload",
     "TpLinkDecoNode",
     "TpLinkDecoPerformance",
