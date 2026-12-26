@@ -70,7 +70,9 @@ class TpLinkDecoFlowHandler(ConfigFlow, domain=DOMAIN):
             if not errors:
                 await self.async_set_unique_id(user_input["host"])
                 self._abort_if_unique_id_mismatch()
-                return self.async_update_reload_and_abort(entry, data=user_input)
+                return self.async_update_reload_and_abort(
+                    entry, data_updates=user_input
+                )
         return self.async_show_form(
             step_id="reauth_confirm",
             data_schema=build_router_schema(user_input or config),
@@ -89,7 +91,9 @@ class TpLinkDecoFlowHandler(ConfigFlow, domain=DOMAIN):
             user_input = _normalize(user_input, stored_password=config["password"])
             errors = await self._async_validate(user_input)
             if not errors:
-                return self.async_update_reload_and_abort(entry, data=user_input)
+                return self.async_update_reload_and_abort(
+                    entry, data_updates=user_input
+                )
         return self.async_show_form(
             step_id="reconfigure",
             data_schema=build_router_schema(

@@ -1,5 +1,5 @@
 import pytest
-from homeassistant.config_entries import SOURCE_USER
+from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
 from pytest_homeassistant.common import MockConfigEntry
 
@@ -104,6 +104,52 @@ async def test_a_wrong_password(hass, router):
     result = await _submit(hass, flow, {**USER_INPUT, "password": "wrong"})
     assert result["errors"] == {"base": "auth"}
     assert router.logins == 1
+
+
+@pytest.mark.parametrize(
+    ("start", "reason"),
+    [
+        ("start_reauth_flow", "reauth_successful"),
+        ("start_reconfigure_flow", "reconfigure_successful"),
+    ],
+)
+async def test_an_update_reloads_a_loaded_entry_once(
+    hass, router, loaded_entry, start, reason
+):
+    hass.config_entries.async_update_entry(
+        loaded_entry, data={**loaded_entry.data, "key_of_another_release": 1}
+    )
+    await hass.async_block_till_done(wait_background_tasks=True)
+    flow = await getattr(loaded_entry, start)(hass)
+    router.logins = 0
+    changes = {**USER_INPUT, "scan_interval": 60, "link_clients_by_mac": True}
+    result = await _submit(hass, flow, changes)
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == reason
+    assert loaded_entry.data == changes | {"key_of_another_release": 1}
+    assert loaded_entry.state is ConfigEntryState.LOADED
+    assert loaded_entry.runtime_data.coordinator.update_interval.total_seconds() == 60
+    # One to test the credentials and one for the setup.
+    assert router.logins == 2
+
+
+@pytest.mark.parametrize("password", [{}, {"password": ""}])
+async def test_reconfigure_keeps_the_password_left_blank(hass, loaded_entry, password):
+    flow = await loaded_entry.start_reconfigure_flow(hass)
+    without_password = {k: v for k, v in USER_INPUT.items() if k != "password"}
+    result = await _submit(hass, flow, without_password | password)
+    assert result["reason"] == "reconfigure_successful"
+    assert loaded_entry.data == USER_INPUT
+
+
+@BOTH
+async def test_an_error_keeps_the_entry_and_the_form(hass, router, loaded_entry, start):
+    flow = await getattr(loaded_entry, start)(hass)
+    result = await _submit(hass, flow, {**USER_INPUT, "password": "wrong"})
+    assert result["errors"] == {"base": "auth"}
+    assert loaded_entry.data == USER_INPUT
+    result = await _submit(hass, flow, USER_INPUT)
+    assert result["type"] is FlowResultType.ABORT
 
 
 async def test_a_new_address_keeps_the_title_the_user_gave(hass, loaded_entry):
