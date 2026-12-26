@@ -38,8 +38,9 @@ class TpLinkDecoDeviceRegistrySync:
     def sync(self, snapshot: TpLinkDecoSnapshot) -> None:
         """Bring the devices of a snapshot up to date."""
         registry = dr.async_get(self._hass)
-        for client in snapshot.clients.values():
-            self._sync_client(registry, client)
+        for mac, client in snapshot.clients.items():
+            if mac not in snapshot.nodes:
+                self._sync_client(registry, client)
         for node in snapshot.nodes.values():
             self._sync_node(registry, node)
 

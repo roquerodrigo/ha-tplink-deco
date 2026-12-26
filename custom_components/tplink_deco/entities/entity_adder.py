@@ -3,11 +3,14 @@
 from typing import TYPE_CHECKING
 
 from homeassistant.core import callback
+from homeassistant.helpers import entity_registry as er
 
-from ..const import LOGGER
+from ..const import DOMAIN, LOGGER
 from ..devices import find_device
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from homeassistant.const import Platform
     from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -20,7 +23,11 @@ class TpLinkDecoEntityAdder:
     """
     Add the entities of the clients that are connected and of the nodes.
 
-    The entities stay while a client is offline, so its return adds nothing.
+    The entities stay while a client is offline, so its return adds nothing. They
+    go away with its device, which the user can delete while it is offline, or
+    with the node it is nested under. Only the entity registry knows, so it is
+    asked on every poll. The device registry cannot tell, because by then another
+    platform may have registered the device again.
 
     The router lists clients long after they leave. One that is offline gets
     entities only when it has a device, or one the user removed would come back
@@ -45,8 +52,9 @@ class TpLinkDecoEntityAdder:
         self._client_entities = client_entities
         self._node_entities = node_entities
         self._master_entities = master_entities
-        self._known_clients: set[str] = set()
-        self._known_nodes: set[str] = set()
+        self._registry = er.async_get(self._coordinator.hass)
+        # Whether Home Assistant took each entity, by unique id.
+        self._registered: dict[str, bool] = {}
 
     @callback
     def async_start(self) -> None:
@@ -58,50 +66,57 @@ class TpLinkDecoEntityAdder:
 
     @callback
     def _async_add(self) -> None:
-        """Add the entities of the clients and nodes that appeared."""
-        snapshot = self._coordinator.data
-        entities = [
-            *self._build_client_entities(snapshot),
-            *self._build_node_entities(snapshot),
+        """Add the entities that are missing, whoever is their owner."""
+        missing = [
+            entity
+            for entity in self._build_entities(self._coordinator.data)
+            if self._is_missing(str(entity.unique_id))
         ]
-        if entities:
-            LOGGER.debug("Adding %d entities of %s", len(entities), self._platform)
-            self._async_add_entities(entities)
+        if not missing:
+            return
+        LOGGER.debug("Adding %d entities of %s", len(missing), self._platform)
+        self._async_add_entities(missing)
+        for entity in missing:
+            unique_id = str(entity.unique_id)
+            self._registered[unique_id] = self._is_registered(unique_id)
 
-    def _build_client_entities(
+    def _build_entities(
         self, snapshot: TpLinkDecoSnapshot
-    ) -> list[TpLinkDecoClientEntity | TpLinkDecoDecoEntity]:
-        wanted = [
-            mac
-            for mac, client in snapshot.clients.items()
-            if (
-                mac not in self._known_clients
-                if self._has_device(mac)
-                else client.is_online
-            )
-        ]
-        self._known_clients.update(wanted)
-        return [
-            entity_class(self._coordinator, mac)
-            for mac in wanted
-            for entity_class in self._client_entities
-        ]
+    ) -> Iterator[TpLinkDecoClientEntity | TpLinkDecoDecoEntity]:
+        """
+        Return what the mesh should have.
 
-    def _build_node_entities(
-        self, snapshot: TpLinkDecoSnapshot
-    ) -> list[TpLinkDecoDecoEntity]:
-        appeared = [
-            node for mac, node in snapshot.nodes.items() if mac not in self._known_nodes
-        ]
-        self._known_nodes.update(snapshot.nodes)
-        return [
-            entity_class(self._coordinator, node.mac)
-            for node in appeared
-            for entity_class in (
-                *self._node_entities,
-                *(self._master_entities if node.is_master else ()),
-            )
-        ]
+        The nodes come first: one that the router also lists as a client shares two
+        unique ids with it, and only the first entity of each is added.
+        """
+        for mac, node in snapshot.nodes.items():
+            for deco_class in self._node_entities:
+                yield deco_class(self._coordinator, mac)
+            if node.is_master:
+                for deco_class in self._master_entities:
+                    yield deco_class(self._coordinator, mac)
+        for mac, client in snapshot.clients.items():
+            if client.is_online or self._has_device(mac):
+                for client_class in self._client_entities:
+                    yield client_class(self._coordinator, mac)
+
+    def _is_missing(self, unique_id: str) -> bool:
+        """
+        Tell whether to add an entity, which is new or was there and is gone.
+
+        Asking takes note of it, so the same unique id is added once. One that Home
+        Assistant refused is not tried again, or it would log it on every poll.
+        """
+        was_registered = self._registered.get(unique_id)
+        is_registered = self._is_registered(unique_id)
+        self._registered[unique_id] = was_registered is not None and is_registered
+        return was_registered is None or (was_registered and not is_registered)
+
+    def _is_registered(self, unique_id: str) -> bool:
+        return (
+            self._registry.async_get_entity_id(self._platform, DOMAIN, unique_id)
+            is not None
+        )
 
     def _has_device(self, mac: str) -> bool:
         return (
