@@ -48,6 +48,7 @@ class TpLinkDecoApiClient:
         self._password = password
         self._timeout = timeout
         self._session: DecoClient | None = None
+        self._has_session_worked = False
         self._lock = Lock()
 
     async def async_get_snapshot(
@@ -91,7 +92,11 @@ class TpLinkDecoApiClient:
             self._session = None
             raise translate_error(exception, self._timeout) from None
         except ValueError as exception:
-            # The library lets this through when the answer is not JSON.
+            # The library lets this through when the answer is not JSON, which may
+            # be how the router ends a session. One that never gave a snapshot is
+            # kept, or a router that always answers so would cost a login per poll.
+            if self._has_session_worked:
+                self._session = None
             raise translate_error(exception, self._timeout) from None
 
     def _login(self) -> DecoClient:
@@ -101,19 +106,22 @@ class TpLinkDecoApiClient:
         )
         session.login()
         self._session = session
+        self._has_session_worked = False
         return session
 
     def _read(
         self, session: DecoClient, *, include_performance: bool
     ) -> TpLinkDecoSnapshot:
         """Read a snapshot over one session."""
-        return TpLinkDecoSnapshot(
+        snapshot = TpLinkDecoSnapshot(
             clients=parse_clients(session.get_client_list()),
             nodes=parse_nodes(session.get_device_list()),
             performance=parse_performance(session.get_performance())
             if include_performance
             else None,
         )
+        self._has_session_worked = True
+        return snapshot
 
 
 def _is_session_rejected(exception: DecoError) -> bool:

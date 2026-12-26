@@ -74,6 +74,40 @@ async def test_a_session_that_ended_is_opened_again_once(client, router, rejecti
     assert router.logins == 4
 
 
+@pytest.mark.parametrize(
+    ("failure", "logins"),
+    [
+        (api_error(-1), 5),
+        (http_status(403), 5),
+        (http_status(500), 4),
+        (unreachable(OSError(113, "No route to host")), 4),
+        # It says nothing about the session, so it gets a single chance.
+        (html_page(), 1),
+    ],
+)
+@pytest.mark.parametrize("read", READS[:2])
+async def test_the_logins_of_an_outage(client, router, read, failure, logins):
+    await client.async_get_snapshot()
+    router.logins = 0
+    router.failures[read] = failure
+    for _ in range(5):
+        with pytest.raises(TpLinkDecoApiClientError):
+            await client.async_get_snapshot()
+    assert router.logins == logins
+
+
+async def test_a_session_whose_end_is_a_page_is_opened_again(client, router):
+    router.rejection = html_page()
+    await client.async_get_snapshot()
+    for logins in (2, 3):
+        router.end_session()
+        with pytest.raises(TpLinkDecoApiClientError):
+            await client.async_get_snapshot()
+        snapshot = await client.async_get_snapshot()
+        assert list(snapshot.clients) == [PHONE_MAC, PRINTER_MAC]
+        assert router.logins == logins
+
+
 async def test_a_router_that_only_answers_pages_ends_no_session(client, router):
     """The handshake fails before the credentials are sent."""
     await client.async_get_snapshot()
