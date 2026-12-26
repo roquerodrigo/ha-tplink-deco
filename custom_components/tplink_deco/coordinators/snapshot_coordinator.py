@@ -6,10 +6,12 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import (
     DataUpdateCoordinator,
     UpdateFailed,
+    UpdateFailedUnreachable,
 )
 
 from ..api import (
     TpLinkDecoApiClientAuthenticationError,
+    TpLinkDecoApiClientCommunicationError,
     TpLinkDecoApiClientError,
 )
 from ..const import DOMAIN, LOGGER, UNAVAILABLE_GRACE_PERIOD_SECONDS
@@ -73,14 +75,19 @@ class TpLinkDecoSnapshotCoordinator(DataUpdateCoordinator[TpLinkDecoSnapshot]):
                 include_performance=self._includes_performance
             )
         except TpLinkDecoApiClientAuthenticationError as exception:
-            LOGGER.warning("Authentication failed: %s", exception)
             raise ConfigEntryAuthFailed(
                 translation_domain=DOMAIN,
                 translation_key="invalid_auth",
             ) from exception
         except TpLinkDecoApiClientError as exception:
-            LOGGER.error("Failed to fetch snapshot: %s", exception)
-            raise UpdateFailed(
+            # An unreachable router is logged as information, anything else as an
+            # error.
+            failure = (
+                UpdateFailedUnreachable
+                if isinstance(exception, TpLinkDecoApiClientCommunicationError)
+                else UpdateFailed
+            )
+            raise failure(
                 translation_domain=DOMAIN,
                 translation_key="update_failed",
                 translation_placeholders={"error": str(exception)},

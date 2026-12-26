@@ -1,7 +1,10 @@
 import dataclasses
 from datetime import timedelta
 
+import pytest
+from homeassistant.config_entries import SOURCE_REAUTH
 from pytest_homeassistant.common import async_fire_time_changed
+from tplink_deco_api import AuthenticationError
 
 from custom_components.tplink_deco.api import TpLinkDecoApiClient
 from custom_components.tplink_deco.coordinators import TpLinkDecoSnapshotCoordinator
@@ -12,7 +15,9 @@ from ..router import (
     PHONE_MAC,
     PRINTER_MAC,
     SATELLITE_MAC,
+    TOKEN,
     USERNAME,
+    http_status,
     unreachable,
 )
 
@@ -43,6 +48,56 @@ async def test_the_entry_polls_on_its_interval(hass, freezer, router, loaded_ent
     await hass.async_block_till_done(wait_background_tasks=True)
     assert router.reads == READS
     assert router.logins == 1
+
+
+@pytest.mark.parametrize(
+    ("failure", "level", "message"),
+    [
+        (OFFLINE, "INFO", "Failed to reach the router: No route to host"),
+        (http_status(500), "ERROR", "Failed to query the router: HTTP 500"),
+    ],
+)
+async def test_an_outage_is_logged_once_and_ends_on_the_next_poll(
+    hass, router, loaded_entry, poll, caplog, failure, level, message
+):
+    caplog.clear()
+    router.failures["get_client_list"] = failure
+    for _ in range(3):
+        await poll()
+    assert not loaded_entry.runtime_data.coordinator.last_update_success
+    [record] = [
+        record
+        for record in caplog.records
+        if record.name.startswith("custom_components") and record.levelname != "DEBUG"
+    ]
+    assert record.levelname == level
+    assert message in record.getMessage()
+    assert TOKEN not in caplog.text
+
+    router.failures.clear()
+    await poll()
+    assert loaded_entry.runtime_data.coordinator.last_update_success
+
+
+async def test_rejected_credentials_ask_for_others_and_stop(
+    hass, freezer, router, loaded_entry, poll, caplog
+):
+    router.end_session()
+    router.failures["login"] = lambda _url: AuthenticationError("rejected")
+    caplog.clear()
+    await poll()
+    [flow] = hass.config_entries.flow.async_progress()
+    assert flow["context"]["source"] == SOURCE_REAUTH
+    assert not [record for record in caplog.records if record.levelname == "WARNING"]
+    assert [
+        record.name for record in caplog.records if record.levelname == "ERROR"
+    ] == ["custom_components.tplink_deco"]
+
+    logins = router.logins
+    freezer.tick(3600)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert router.logins == logins
 
 
 async def test_who_leaves_for_a_moment_keeps_the_last_state(
