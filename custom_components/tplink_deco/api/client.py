@@ -1,6 +1,6 @@
 """Client that reads the router over the local network."""
 
-from threading import Lock
+import asyncio
 from typing import TYPE_CHECKING
 
 from tplink_deco_api import (
@@ -14,6 +14,7 @@ from tplink_deco_api import (
 from ..const import LOGGER
 from ..models import TpLinkDecoSnapshot
 from .error_translation import translate_error
+from .exceptions import TpLinkDecoApiClientError
 from .parsers import parse_clients, parse_nodes, parse_performance
 
 if TYPE_CHECKING:
@@ -50,7 +51,8 @@ class TpLinkDecoApiClient:
         self._timeout = timeout
         self._session: DecoClient | None = None
         self._has_session_worked = False
-        self._lock = Lock()
+        self._lock = asyncio.Lock()
+        self._is_closed = False
 
     async def async_get_snapshot(
         self, *, include_performance: bool = True
@@ -63,21 +65,38 @@ class TpLinkDecoApiClient:
         never read together with the rest: the router would measure the load of
         answering it.
 
+        A cancelled caller leaves at once, but its job does not. So the lock is
+        released by the job, and nobody else talks to the router until then.
         """
-        return await self._hass.async_add_executor_job(
-            self._get_snapshot, include_performance
-        )
+        await self._lock.acquire()
+        job = self._hass.async_add_executor_job(self._get_snapshot, include_performance)
+        job.add_done_callback(self._async_finish)
+        await asyncio.wait({job})
+        return job.result()
+
+    async def async_close(self) -> None:
+        """
+        Never sign in again and wait for the snapshot in flight.
+
+        An entry that reloads signs in with a client of its own, and a snapshot
+        still running here would take its session as rejected and sign in too.
+        """
+        self._is_closed = True
+        async with self._lock:
+            self._session = None
+
+    def _async_finish(self, job: asyncio.Future[TpLinkDecoSnapshot]) -> None:
+        """Let the next snapshot run."""
+        self._lock.release()
+        if not job.cancelled():
+            # Nobody else reads the error of a job whose caller was cancelled.
+            job.exception()
 
     def _get_snapshot(
         self,
         include_performance: bool,  # noqa: FBT001 -- the executor takes no keywords
     ) -> TpLinkDecoSnapshot:
         """Read a snapshot over the open session, signing in when there is none."""
-        with self._lock:
-            return self._get_snapshot_alone(include_performance=include_performance)
-
-    def _get_snapshot_alone(self, *, include_performance: bool) -> TpLinkDecoSnapshot:
-        """Read a snapshot while nobody else talks to the router."""
         try:
             if self._session is not None:
                 try:
@@ -101,7 +120,10 @@ class TpLinkDecoApiClient:
             raise translate_error(exception, self._timeout) from None
 
     def _login(self) -> DecoClient:
-        """Open a session and keep it for the next snapshots."""
+        """Open a session and keep it for the next snapshots, unless it is closed."""
+        if self._is_closed:
+            msg = "Failed to query the router: the client is closed"
+            raise TpLinkDecoApiClientError(msg)
         session = DecoClient(
             self._host, self._username, self._password, timeout=self._timeout
         )

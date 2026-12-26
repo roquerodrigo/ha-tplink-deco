@@ -82,6 +82,27 @@ async def test_setup_starts_reauth_when_the_credentials_are_rejected(
     assert flow["context"]["source"] == SOURCE_REAUTH
 
 
+async def test_a_reload_waits_for_the_snapshot_in_flight(hass, router, loaded_entry):
+    """Otherwise the old client signs in after the new one, and ends its session."""
+    router.logins = 0
+    router.was_asked.clear()
+    router.may_answer.clear()
+    poll = hass.async_create_task(loaded_entry.runtime_data.coordinator.async_refresh())
+    assert await hass.async_add_executor_job(router.was_asked.wait, 5)
+    reload = hass.async_create_task(
+        hass.config_entries.async_reload(loaded_entry.entry_id)
+    )
+    for _ in range(20):
+        await hass.async_add_executor_job(lambda: None)
+    assert router.logins == 0
+    router.may_answer.set()
+    assert await reload
+    await poll
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert router.logins == 1
+    assert router.most_reads_at_once == 1
+
+
 async def _can_remove(hass, entry, mac) -> bool:
     device = find_device(hass, entry.entry_id, mac)
     return await async_remove_config_entry_device(hass, entry, device)

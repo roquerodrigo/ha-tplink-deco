@@ -1,6 +1,8 @@
 import asyncio
 import gc
+import threading
 import traceback
+from unittest.mock import patch
 
 import pytest
 
@@ -222,6 +224,22 @@ async def _wait_until_asked(hass, router):
     assert await hass.async_add_executor_job(router.was_asked.wait, 5)
 
 
+async def test_snapshots_wait_for_each_other_without_a_thread(hass, client, router):
+    router.may_answer.clear()
+    with patch.object(
+        hass, "async_add_executor_job", wraps=hass.async_add_executor_job
+    ) as run:
+        snapshots = asyncio.gather(*(client.async_get_snapshot() for _ in range(5)))
+        assert await asyncio.to_thread(router.was_asked.wait, 5)
+        await asyncio.sleep(0.1)
+        waiting_for_the_router = run.call_count
+        router.may_answer.set()
+        await snapshots
+    assert waiting_for_the_router == 1
+    assert router.most_reads_at_once == 1
+    assert router.logins == 1
+
+
 async def test_a_cancelled_snapshot_holds_the_router_until_it_ends(
     hass, client, router, caplog
 ):
@@ -245,3 +263,42 @@ async def test_a_cancelled_snapshot_holds_the_router_until_it_ends(
     gc.collect()
     await asyncio.sleep(0)
     assert "never retrieved" not in caplog.text
+
+
+async def test_a_snapshot_in_the_queue_of_a_closed_client_never_signs_in(
+    hass, client, router
+):
+    is_free = threading.Event()
+    threads = hass.loop._default_executor._max_workers
+    jobs = [hass.async_add_executor_job(is_free.wait, 10) for _ in range(threads)]
+    cancelled = asyncio.create_task(client.async_get_snapshot())
+    await asyncio.sleep(0)
+    cancelled.cancel()
+    closing = asyncio.create_task(client.async_close())
+    await asyncio.wait({cancelled, closing}, timeout=0.1)
+    is_free.set()
+    await asyncio.gather(*jobs)
+    await closing
+    assert router.logins == 0
+
+
+async def test_a_closed_client_never_signs_in_again(hass, client, router):
+    """What it still reads after the next entry signed in is rejected."""
+    await client.async_get_snapshot()
+    router.was_asked.clear()
+    router.may_answer.clear()
+    in_flight = asyncio.create_task(client.async_get_snapshot())
+    await _wait_until_asked(hass, router)
+    closing = asyncio.create_task(client.async_close())
+    await asyncio.wait({closing}, timeout=0.1)
+    assert not closing.done()
+
+    router.failures["get_client_list"] = http_status(403)
+    router.may_answer.set()
+    with pytest.raises(TpLinkDecoApiClientError, match="closed"):
+        await in_flight
+    await closing
+    router.failures.clear()
+    with pytest.raises(TpLinkDecoApiClientError, match="closed"):
+        await client.async_get_snapshot()
+    assert router.logins == 1
