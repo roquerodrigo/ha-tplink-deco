@@ -7,6 +7,8 @@ from homeassistant.const import Platform
 from ..entities import TpLinkDecoEntityAdder
 from .deco_network_scan import TpLinkDecoDecoNetworkScanButton
 from .deco_optimize_channels import TpLinkDecoDecoOptimizeChannelsButton
+from .deco_reboot import TpLinkDecoDecoRebootButton
+from .deco_wps import TpLinkDecoDecoWpsButton
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -22,11 +24,12 @@ async def async_setup_entry(
     entry: TpLinkDecoConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up the buttons of the optimization, when the model offers it."""
+    """Set up the buttons of the nodes and of the optimization of the mesh."""
     TpLinkDecoEntityAdder(
         entry,
         Platform.BUTTON,
         async_add_entities,
+        node_app_entities=(TpLinkDecoDecoRebootButton, TpLinkDecoDecoWpsButton),
         setting_entities=(
             TpLinkDecoDecoNetworkScanButton,
             TpLinkDecoDecoOptimizeChannelsButton,

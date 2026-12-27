@@ -22,6 +22,7 @@ from .deco_download import TpLinkDecoDecoDownloadSensor
 from .deco_ip import TpLinkDecoDecoIpSensor
 from .deco_mac import TpLinkDecoDecoMacSensor
 from .deco_memory import TpLinkDecoDecoMemorySensor
+from .deco_node_clients import TpLinkDecoDecoNodeClientsSensor
 from .deco_upload import TpLinkDecoDecoUploadSensor
 
 if TYPE_CHECKING:
@@ -59,6 +60,7 @@ async def async_setup_entry(
             TpLinkDecoDecoDownloadSensor,
             TpLinkDecoDecoUploadSensor,
         ),
+        node_app_entities=(TpLinkDecoDecoNodeClientsSensor,),
         setting_entities=(
             TpLinkDecoDecoChannelQualitySensor,
             TpLinkDecoDecoChannel2gSensor,

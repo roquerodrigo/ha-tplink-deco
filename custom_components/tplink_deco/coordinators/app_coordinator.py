@@ -77,7 +77,9 @@ class TpLinkDecoAppCoordinator(DataUpdateCoordinator[TpLinkDecoAppSnapshot]):
                 translation_placeholders={"error": str(exception)},
             ) from exception
 
-    async def async_execute(self, action: Callable[[DecoAppClient], None]) -> None:
+    async def async_execute[Result](
+        self, action: Callable[[DecoAppClient], Result]
+    ) -> None:
         """Run a command, then read the settings again."""
         try:
             await self._client.async_execute(action)

@@ -51,7 +51,9 @@ class TpLinkDecoAppApiClient:
         """Read every setting the model offers in one session."""
         return await self._async_run(_read_snapshot)
 
-    async def async_execute(self, action: Callable[[DecoAppClient], None]) -> None:
+    async def async_execute[Result](
+        self, action: Callable[[DecoAppClient], Result]
+    ) -> None:
         """Run a command in a session of its own."""
         await self._async_run(action)
 

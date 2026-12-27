@@ -75,6 +75,9 @@
             },
             "channel_width_5g": {
                 "name": "Largura do canal 5 GHz"
+            },
+            "node_clients": {
+                "name": "Clientes conectados"
             }
         },
         "switch": {
@@ -165,6 +168,17 @@
             },
             "optimize_channels": {
                 "name": "Otimizar canais"
+            },
+            "reboot": {
+                "name": "Reiniciar"
+            },
+            "wps": {
+                "name": "Iniciar WPS"
+            }
+        },
+        "update": {
+            "firmware": {
+                "name": "Firmware"
             }
         }
     },
