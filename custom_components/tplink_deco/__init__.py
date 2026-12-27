@@ -14,6 +14,7 @@ from .const import DEFAULT_SCAN_INTERVAL_SECONDS, DEFAULT_TIMEOUT_SECONDS, DOMAI
 from .coordinators import TpLinkDecoSnapshotCoordinator, build_app_coordinator
 from .devices import (
     TpLinkDecoClientMacLinking,
+    TpLinkDecoClientNamePush,
     TpLinkDecoDeviceRegistrySync,
     macs_of,
     register_node,
@@ -80,6 +81,8 @@ async def async_setup_entry(
 
     # Before the platforms, whose entities need the device of a new node.
     entry.async_on_unload(coordinator.async_add_listener(_async_sync_devices))
+    if app_coordinator is not None:
+        TpLinkDecoClientNamePush(hass, entry, app_coordinator).async_start()
 
     async def _async_refresh_the_rest() -> None:
         # One after the other, or the sample would include the load of the second.
