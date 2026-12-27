@@ -11,6 +11,11 @@ from .client_interface import TpLinkDecoClientInterfaceSensor
 from .client_ip import TpLinkDecoClientIpSensor
 from .client_mac import TpLinkDecoClientMacSensor
 from .client_upload import TpLinkDecoClientUploadSensor
+from .deco_channel_2g import TpLinkDecoDecoChannel2gSensor
+from .deco_channel_5g import TpLinkDecoDecoChannel5gSensor
+from .deco_channel_quality import TpLinkDecoDecoChannelQualitySensor
+from .deco_channel_width_2g import TpLinkDecoDecoChannelWidth2gSensor
+from .deco_channel_width_5g import TpLinkDecoDecoChannelWidth5gSensor
 from .deco_clients import TpLinkDecoDecoClientsSensor
 from .deco_cpu import TpLinkDecoDecoCpuSensor
 from .deco_download import TpLinkDecoDecoDownloadSensor
@@ -33,7 +38,7 @@ async def async_setup_entry(
     entry: TpLinkDecoConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up the sensors of the clients and nodes, and of the ones to come."""
+    """Set up the sensors of the clients, the nodes and the settings of the mesh."""
     TpLinkDecoEntityAdder(
         entry,
         Platform.SENSOR,
@@ -53,5 +58,12 @@ async def async_setup_entry(
             TpLinkDecoDecoClientsSensor,
             TpLinkDecoDecoDownloadSensor,
             TpLinkDecoDecoUploadSensor,
+        ),
+        setting_entities=(
+            TpLinkDecoDecoChannelQualitySensor,
+            TpLinkDecoDecoChannel2gSensor,
+            TpLinkDecoDecoChannelWidth2gSensor,
+            TpLinkDecoDecoChannel5gSensor,
+            TpLinkDecoDecoChannelWidth5gSensor,
         ),
     ).async_start()
