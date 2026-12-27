@@ -103,7 +103,8 @@ class TpLinkDecoFlowHandler(ConfigFlow, domain=DOMAIN):
             user_input = _normalize(user_input, stored_password=config["password"])
             if user_input["host"] != config["host"]:
                 self._async_abort_entries_match({CONF_HOST: user_input["host"]})
-            errors = await self._async_validate(user_input)
+            if not _is_same_login(user_input, config):
+                errors = await self._async_validate(user_input)
             if not errors:
                 return self._async_update_router(entry, user_input)
         return self.async_show_form(
@@ -163,3 +164,19 @@ def _normalize(
         "host": user_input["host"].strip(),
         "password": user_input.get("password") or stored_password,
     }
+
+
+def _is_same_login(
+    user_input: TpLinkDecoConfigData, config: TpLinkDecoConfigData
+) -> bool:
+    """
+    Tell whether the router and its credentials are the ones the entry uses.
+
+    Testing them again would end the session of the entry, whose next poll signs in
+    and ends the one of the form: the form then fails with credentials that work.
+    """
+    return (
+        user_input["host"] == config["host"]
+        and user_input["username"] == config["username"]
+        and user_input["password"] == config["password"]
+    )
