@@ -2,9 +2,11 @@ import pytest
 from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
 from pytest_homeassistant.common import MockConfigEntry
+from tplink_deco_api import AuthenticationError, TransportError
 
 from custom_components.tplink_deco.const import DOMAIN
 
+from .app_router import APP_EMAIL, APP_LOGIN, APP_PASSWORD
 from .conftest import USER_INPUT
 from .router import (
     HOST,
@@ -256,3 +258,90 @@ async def test_a_router_that_was_added_twice_can_still_be_edited(
     assert result["reason"].endswith("_successful")
     assert twin.data["scan_interval"] == 60
     assert twin.unique_id is None
+
+
+async def test_a_tplink_id_is_tested_and_stored(hass, app_router):
+    padded = {**USER_INPUT, **APP_LOGIN, "app_email": f" {APP_EMAIL} "}
+    result = await _submit(hass, await _start_user_flow(hass), padded)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"] == USER_INPUT | APP_LOGIN
+    # One to test it and the first poll of the entry.
+    assert app_router.logins == [(HOST, APP_EMAIL, APP_PASSWORD, 30)] * 2
+
+
+async def test_without_a_tplink_id_the_app_is_never_asked(hass, app_router):
+    lonely = {**USER_INPUT, "app_password": APP_PASSWORD}
+    result = await _submit(hass, await _start_user_flow(hass), lonely)
+    assert result["data"] == USER_INPUT
+    assert app_router.logins == []
+
+
+async def test_a_tplink_id_needs_its_password(hass, router, app_router):
+    half = {**USER_INPUT, "app_email": APP_EMAIL}
+    result = await _submit(hass, await _start_user_flow(hass), half)
+    assert result["errors"] == {"base": "app_auth"}
+    assert router.logins == 0
+    assert app_router.logins == []
+
+
+@pytest.mark.parametrize(
+    ("failure", "error"),
+    [
+        (AuthenticationError("rejected"), "app_auth"),
+        (TransportError("down"), "app_connection"),
+        (ValueError("odd"), "app_connection"),
+    ],
+)
+async def test_a_tplink_id_that_fails(hass, app_router, failure, error):
+    flow = await _start_user_flow(hass)
+    app_router.login_failure = failure
+    result = await _submit(hass, flow, {**USER_INPUT, **APP_LOGIN})
+    assert result["errors"] == {"base": error}
+    app_router.login_failure = None
+    result = await _submit(hass, flow, {**USER_INPUT, **APP_LOGIN})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+
+
+async def test_a_router_that_fails_leaves_the_app_alone(hass, app_router):
+    """A wrong password too many blocks the account for a while."""
+    flow = await _start_user_flow(hass)
+    wrong = {**USER_INPUT, **APP_LOGIN, "password": "wrong"}
+    assert (await _submit(hass, flow, wrong))["errors"] == {"base": "auth"}
+    assert app_router.logins == []
+
+
+@BOTH
+async def test_the_stored_app_password_is_kept_when_blank(hass, app_entry, start):
+    flow = await getattr(app_entry, start)(hass)
+    result = await _submit(hass, flow, {**USER_INPUT, "app_email": APP_EMAIL})
+    assert result["type"] is FlowResultType.ABORT
+    assert app_entry.data == USER_INPUT | APP_LOGIN
+
+
+async def test_another_tplink_id_does_not_take_the_stored_password(
+    hass, app_router, app_entry
+):
+    flow = await app_entry.start_reconfigure_flow(hass)
+    app_router.logins.clear()
+    other = {**USER_INPUT, "app_email": "other@example.com"}
+    assert (await _submit(hass, flow, other))["errors"] == {"base": "app_auth"}
+    assert app_router.logins == []
+
+
+async def test_a_tplink_id_can_be_removed(hass, app_router, app_entry):
+    flow = await app_entry.start_reconfigure_flow(hass)
+    app_router.logins.clear()
+    result = await _submit(hass, flow, USER_INPUT)
+    assert result["reason"] == "reconfigure_successful"
+    assert app_entry.data == USER_INPUT | {"app_email": "", "app_password": ""}
+    assert app_entry.runtime_data.app_coordinator is None
+    assert app_router.logins == []
+
+
+async def test_a_tplink_id_can_be_added(hass, router, loaded_entry):
+    flow = await loaded_entry.start_reconfigure_flow(hass)
+    router.logins = 0
+    result = await _submit(hass, flow, USER_INPUT | APP_LOGIN)
+    assert result["reason"] == "reconfigure_successful"
+    assert loaded_entry.runtime_data.app_coordinator.last_update_success
+    assert router.logins == 1

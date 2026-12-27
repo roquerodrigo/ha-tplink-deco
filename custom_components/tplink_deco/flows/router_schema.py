@@ -14,6 +14,8 @@ from homeassistant.const import (
 from homeassistant.helpers import selector
 
 from ..const import (
+    CONF_APP_EMAIL,
+    CONF_APP_PASSWORD,
     CONF_LINK_CLIENTS_BY_MAC,
     DEFAULT_HOST,
     DEFAULT_LINK_CLIENTS_BY_MAC,
@@ -33,7 +35,7 @@ if TYPE_CHECKING:
 def build_router_schema(
     config: TpLinkDecoConfigData | None, *, is_password_required: bool = True
 ) -> probatio.Schema:
-    """Return the form, filled in with a configuration except for its password."""
+    """Return the form, filled in with a configuration except for its passwords."""
     password_marker = probatio.Required if is_password_required else probatio.Optional
     filled: TpLinkDecoConfigData = config or {
         "host": DEFAULT_HOST,
@@ -49,6 +51,16 @@ def build_router_schema(
                 CONF_USERNAME, default=filled["username"]
             ): selector.TextSelector(),
             password_marker(CONF_PASSWORD): selector.TextSelector(
+                selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD),
+            ),
+            # A suggestion can be emptied, which is how the TP-Link ID is removed.
+            probatio.Optional(
+                CONF_APP_EMAIL,
+                description={"suggested_value": filled.get("app_email")},
+            ): selector.TextSelector(
+                selector.TextSelectorConfig(type=selector.TextSelectorType.EMAIL),
+            ),
+            probatio.Optional(CONF_APP_PASSWORD): selector.TextSelector(
                 selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD),
             ),
             probatio.Required(

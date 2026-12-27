@@ -11,6 +11,7 @@ from .api import (
     TpLinkDecoApiClientCommunicationError,
     TpLinkDecoApiClientError,
     TpLinkDecoApiClientResponseError,
+    TpLinkDecoAppApiClient,
 )
 from .const import DEFAULT_TIMEOUT_SECONDS, DOMAIN, LOGGER
 from .flows import build_router_schema
@@ -45,7 +46,7 @@ class TpLinkDecoFlowHandler(ConfigFlow, domain=DOMAIN):
         """Add a router."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            user_input = _normalize(user_input)
+            user_input = _normalize_app_login(_normalize(user_input))
             self._async_abort_entries_match({CONF_HOST: user_input["host"]})
             errors = await self._async_validate(user_input)
             if not errors:
@@ -77,7 +78,7 @@ class TpLinkDecoFlowHandler(ConfigFlow, domain=DOMAIN):
         entry = self._get_reauth_entry()
         config = cast("TpLinkDecoConfigData", entry.data)
         if user_input is not None:
-            user_input = _normalize(user_input)
+            user_input = _normalize_app_login(_normalize(user_input), config)
             if user_input["host"] != config["host"]:
                 return self.async_abort(reason="unique_id_mismatch")
             errors = await self._async_validate(user_input)
@@ -100,11 +101,12 @@ class TpLinkDecoFlowHandler(ConfigFlow, domain=DOMAIN):
         entry = self._get_reconfigure_entry()
         config = cast("TpLinkDecoConfigData", entry.data)
         if user_input is not None:
-            user_input = _normalize(user_input, stored_password=config["password"])
+            user_input = _normalize_app_login(
+                _normalize(user_input, stored_password=config["password"]), config
+            )
             if user_input["host"] != config["host"]:
                 self._async_abort_entries_match({CONF_HOST: user_input["host"]})
-            if not _is_same_login(user_input, config):
-                errors = await self._async_validate(user_input)
+            errors = await self._async_validate(user_input, in_use=config)
             if not errors:
                 return self._async_update_router(entry, user_input)
         return self.async_show_form(
@@ -129,8 +131,24 @@ class TpLinkDecoFlowHandler(ConfigFlow, domain=DOMAIN):
             data_updates=user_input,
         )
 
-    async def _async_validate(self, config: TpLinkDecoConfigData) -> dict[str, str]:
-        """Read the router and return the form errors, empty on success."""
+    async def _async_validate(
+        self,
+        config: TpLinkDecoConfigData,
+        in_use: TpLinkDecoConfigData | None = None,
+    ) -> dict[str, str]:
+        """Test what the form asks for and return its errors, empty on success."""
+        if config.get("app_email") and not config.get("app_password"):
+            return {"base": "app_auth"}
+        if in_use is None or not _is_same_login(config, in_use):
+            errors = await self._async_validate_router(config)
+            if errors:
+                return errors
+        return await self._async_validate_app(config)
+
+    async def _async_validate_router(
+        self, config: TpLinkDecoConfigData
+    ) -> dict[str, str]:
+        """Read the router over a session of its own."""
         client = TpLinkDecoApiClient(
             hass=self.hass,
             host=config["host"],
@@ -154,6 +172,28 @@ class TpLinkDecoFlowHandler(ConfigFlow, domain=DOMAIN):
             return {"base": "unknown"}
         return {}
 
+    async def _async_validate_app(self, config: TpLinkDecoConfigData) -> dict[str, str]:
+        """Sign in as the Deco app does, when there is a TP-Link ID."""
+        email, password = config.get("app_email"), config.get("app_password")
+        if not email or not password:
+            return {}
+        client = TpLinkDecoAppApiClient(
+            hass=self.hass,
+            host=config["host"],
+            email=email,
+            password=password,
+            timeout=float(config.get("timeout", DEFAULT_TIMEOUT_SECONDS)),
+        )
+        try:
+            await client.async_validate()
+        except TpLinkDecoApiClientAuthenticationError as exception:
+            LOGGER.debug("TP-Link ID rejected: %s", exception)
+            return {"base": "app_auth"}
+        except TpLinkDecoApiClientError as exception:
+            LOGGER.debug("App protocol not available: %s", exception)
+            return {"base": "app_connection"}
+        return {}
+
 
 def _normalize(
     user_input: TpLinkDecoConfigData, stored_password: str = ""
@@ -163,6 +203,31 @@ def _normalize(
         **user_input,
         "host": user_input["host"].strip(),
         "password": user_input.get("password") or stored_password,
+    }
+
+
+def _normalize_app_login(
+    user_input: TpLinkDecoConfigData, config: TpLinkDecoConfigData | None = None
+) -> TpLinkDecoConfigData:
+    """
+    Return the input with the TP-Link ID as it is stored.
+
+    An empty password keeps the stored one, but only for the same account: the
+    router blocks an account for a while after several wrong passwords. An update of
+    the entry keeps the keys it does not get, so one that is removed is emptied.
+    """
+    normalized = user_input.copy()
+    email = normalized.pop("app_email", "").strip()
+    password = normalized.pop("app_password", "")
+    stored_email = config.get("app_email", "") if config else ""
+    if not email and not stored_email:
+        return normalized
+    if config and email == stored_email:
+        password = password or config.get("app_password", "")
+    return {
+        **normalized,
+        "app_email": email,
+        "app_password": password if email else "",
     }
 
 

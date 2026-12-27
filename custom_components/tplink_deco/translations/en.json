@@ -64,7 +64,9 @@
                     "password": "Password",
                     "scan_interval": "Update interval",
                     "timeout": "Request timeout",
-                    "link_clients_by_mac": "Link clients to other integrations' devices"
+                    "link_clients_by_mac": "Link clients to other integrations' devices",
+                    "app_email": "TP-Link ID e-mail (optional)",
+                    "app_password": "TP-Link ID password"
                 },
                 "data_description": {
                     "host": "IP address or host name of the main Deco on your network.",
@@ -72,19 +74,23 @@
                     "password": "Password of the web admin page of the Deco.",
                     "scan_interval": "How often Home Assistant polls the router, in seconds. Larger networks take longer to answer, so raise this value if updates overlap with each other.",
                     "timeout": "How long, in seconds, to wait for each router response before giving up. Raise it on networks with many connected clients.",
-                    "link_clients_by_mac": "Each connected device is registered with its MAC address, so Home Assistant links it to the device another integration (WiZ, Shelly, ESPHome...) registers for the same hardware. Clients then hang from the main Deco instead of being nested under it."
+                    "link_clients_by_mac": "Each connected device is registered with its MAC address, so Home Assistant links it to the device another integration (WiZ, Shelly, ESPHome...) registers for the same hardware. Clients then hang from the main Deco instead of being nested under it.",
+                    "app_email": "The TP-Link ID that owns the mesh, as in the Deco app. It unlocks the settings the router only offers to the app: LEDs, eco mode, Wi-Fi schedule, channel optimization, firmware updates, QoS, HomeShield and more. Leave it empty to use the web API only.",
+                    "app_password": "Password of the TP-Link ID."
                 }
             },
             "reauth_confirm": {
                 "title": "Reauthenticate with the router",
-                "description": "The router rejected the stored credentials. Enter the current ones to keep the integration running.",
+                "description": "The router rejected the stored credentials or the TP-Link ID. Enter the current ones to keep the integration running.",
                 "data": {
                     "host": "Router IP Address",
                     "username": "Username",
                     "password": "Password",
                     "scan_interval": "Update interval",
                     "timeout": "Request timeout",
-                    "link_clients_by_mac": "Link clients to other integrations' devices"
+                    "link_clients_by_mac": "Link clients to other integrations' devices",
+                    "app_email": "TP-Link ID e-mail (optional)",
+                    "app_password": "TP-Link ID password"
                 },
                 "data_description": {
                     "host": "It has to stay the same. To change it, use **Reconfigure** on the integration page.",
@@ -92,7 +98,9 @@
                     "password": "The current password of the web admin page of the Deco.",
                     "scan_interval": "How often Home Assistant polls the router, in seconds. Larger networks take longer to answer, so raise this value if updates overlap with each other.",
                     "timeout": "How long, in seconds, to wait for each router response before giving up. Raise it on networks with many connected clients.",
-                    "link_clients_by_mac": "Each connected device is registered with its MAC address, so Home Assistant links it to the device another integration (WiZ, Shelly, ESPHome...) registers for the same hardware. Clients then hang from the main Deco instead of being nested under it."
+                    "link_clients_by_mac": "Each connected device is registered with its MAC address, so Home Assistant links it to the device another integration (WiZ, Shelly, ESPHome...) registers for the same hardware. Clients then hang from the main Deco instead of being nested under it.",
+                    "app_email": "The TP-Link ID that owns the mesh, as in the Deco app. It unlocks the settings the router only offers to the app: LEDs, eco mode, Wi-Fi schedule, channel optimization, firmware updates, QoS, HomeShield and more. Leave it empty to use the web API only.",
+                    "app_password": "Leave blank to keep the current password."
                 }
             },
             "reconfigure": {
@@ -102,7 +110,9 @@
                     "password": "Password",
                     "scan_interval": "Update interval",
                     "timeout": "Request timeout",
-                    "link_clients_by_mac": "Link clients to other integrations' devices"
+                    "link_clients_by_mac": "Link clients to other integrations' devices",
+                    "app_email": "TP-Link ID e-mail (optional)",
+                    "app_password": "TP-Link ID password"
                 },
                 "data_description": {
                     "host": "IP address or host name of the main Deco on your network.",
@@ -110,7 +120,9 @@
                     "password": "Leave blank to keep the current password.",
                     "scan_interval": "How often Home Assistant polls the router, in seconds. Larger networks take longer to answer, so raise this value if updates overlap with each other.",
                     "timeout": "How long, in seconds, to wait for each router response before giving up. Raise it on networks with many connected clients.",
-                    "link_clients_by_mac": "Each connected device is registered with its MAC address, so Home Assistant links it to the device another integration (WiZ, Shelly, ESPHome...) registers for the same hardware. Clients then hang from the main Deco instead of being nested under it."
+                    "link_clients_by_mac": "Each connected device is registered with its MAC address, so Home Assistant links it to the device another integration (WiZ, Shelly, ESPHome...) registers for the same hardware. Clients then hang from the main Deco instead of being nested under it.",
+                    "app_email": "The TP-Link ID that owns the mesh, as in the Deco app. It unlocks the settings the router only offers to the app: LEDs, eco mode, Wi-Fi schedule, channel optimization, firmware updates, QoS, HomeShield and more. Leave it empty to use the web API only.",
+                    "app_password": "Leave blank to keep the current password."
                 }
             }
         },
@@ -118,7 +130,9 @@
             "auth": "Username or password is incorrect.",
             "connection": "Unable to connect to the router.",
             "refused": "The router answered with an error. Check the username and the password and try again.",
-            "unknown": "Unknown error occurred."
+            "unknown": "Unknown error occurred.",
+            "app_auth": "The router rejected the TP-Link ID e-mail or password. Too many attempts lock the account for a while.",
+            "app_connection": "Could not reach the router's app service (TCP port 20001)."
         },
         "abort": {
             "already_configured": "This router is already configured.",
@@ -133,6 +147,15 @@
         },
         "update_failed": {
             "message": "Unable to update the mesh. {error}"
+        },
+        "invalid_app_auth": {
+            "message": "The router rejected the TP-Link ID."
+        },
+        "app_update_failed": {
+            "message": "Unable to read the settings of the Deco app. {error}"
+        },
+        "command_failed": {
+            "message": "Unable to change the settings of the router. {error}"
         }
     }
 }

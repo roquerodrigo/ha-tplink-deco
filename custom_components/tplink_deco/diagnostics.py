@@ -7,6 +7,8 @@ from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME
 
+from .const import CONF_APP_EMAIL, CONF_APP_PASSWORD
+
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
@@ -18,7 +20,17 @@ if TYPE_CHECKING:
     )
 
 TO_REDACT: frozenset[str] = frozenset(
-    {CONF_HOST, CONF_PASSWORD, CONF_USERNAME, "ip", "mac", "name", "radio_macs"}
+    {
+        CONF_APP_EMAIL,
+        CONF_APP_PASSWORD,
+        CONF_HOST,
+        CONF_PASSWORD,
+        CONF_USERNAME,
+        "ip",
+        "mac",
+        "name",
+        "radio_macs",
+    }
 )
 
 

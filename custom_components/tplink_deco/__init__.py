@@ -11,7 +11,7 @@ from homeassistant.loader import async_get_loaded_integration
 from .api import TpLinkDecoApiClient
 from .card import TpLinkDecoCardRegistration
 from .const import DEFAULT_SCAN_INTERVAL_SECONDS, DEFAULT_TIMEOUT_SECONDS, DOMAIN
-from .coordinators import TpLinkDecoSnapshotCoordinator
+from .coordinators import TpLinkDecoSnapshotCoordinator, build_app_coordinator
 from .devices import (
     TpLinkDecoClientMacLinking,
     TpLinkDecoDeviceRegistrySync,
@@ -60,7 +60,10 @@ async def async_setup_entry(
         ),
     )
     await coordinator.async_config_entry_first_refresh()
-    entry.runtime_data = TpLinkDecoData(coordinator=coordinator)
+    app_coordinator = build_app_coordinator(hass, entry)
+    entry.runtime_data = TpLinkDecoData(
+        coordinator=coordinator, app_coordinator=app_coordinator
+    )
 
     for node in coordinator.data.nodes.values():
         register_node(hass, entry, node)
@@ -74,11 +77,17 @@ async def async_setup_entry(
     # Before the platforms, whose entities need the device of a new node.
     entry.async_on_unload(coordinator.async_add_listener(_async_sync_devices))
 
+    async def _async_refresh_the_rest() -> None:
+        # One after the other, or the sample would include the load of the second.
+        await coordinator.async_refresh()
+        if app_coordinator is not None:
+            await app_coordinator.async_refresh()
+
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_create_background_task(
         hass,
-        coordinator.async_refresh(),
-        name=f"{DOMAIN} first performance sample",
+        _async_refresh_the_rest(),
+        name=f"{DOMAIN} first performance sample and app settings",
     )
     return True
 

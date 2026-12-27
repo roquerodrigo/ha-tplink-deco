@@ -9,6 +9,7 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.tplink_deco.const import DOMAIN
 
+from .app_router import APP_LOGIN, FakeAppRouter
 from .router import HOST, PASSWORD, USERNAME, FakeRouter
 
 if TYPE_CHECKING:
@@ -44,6 +45,14 @@ def router() -> Generator[FakeRouter]:
         router.may_answer.set()
 
 
+@pytest.fixture(autouse=True)
+def app_router() -> Generator[FakeAppRouter]:
+    """Stand in for the protocol of the app, which is another connection."""
+    app_router = FakeAppRouter()
+    with app_router.on_the_network():
+        yield app_router
+
+
 @pytest.fixture
 def config_entry(hass) -> MockConfigEntry:
     entry = MockConfigEntry(
@@ -63,6 +72,26 @@ async def loaded_entry(hass, config_entry) -> MockConfigEntry:
     assert await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done(wait_background_tasks=True)
     return config_entry
+
+
+@pytest.fixture
+async def app_entry(hass, config_entry) -> MockConfigEntry:
+    """Entry with a TP-Link ID, on a router that offers every setting."""
+    hass.config_entries.async_update_entry(
+        config_entry, data={**USER_INPUT, **APP_LOGIN}
+    )
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    return config_entry
+
+
+@pytest.fixture
+def poll_app(hass, app_entry) -> Callable[[], Awaitable[None]]:
+    async def _poll_app() -> None:
+        await app_entry.runtime_data.app_coordinator.async_refresh()
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    return _poll_app
 
 
 @pytest.fixture

@@ -64,7 +64,9 @@
                     "password": "Senha",
                     "scan_interval": "Intervalo de atualização",
                     "timeout": "Tempo limite da requisição",
-                    "link_clients_by_mac": "Vincular clientes aos dispositivos de outras integrações"
+                    "link_clients_by_mac": "Vincular clientes aos dispositivos de outras integrações",
+                    "app_email": "E-mail do TP-Link ID (opcional)",
+                    "app_password": "Senha do TP-Link ID"
                 },
                 "data_description": {
                     "host": "Endereço IP ou nome de host do Deco principal na sua rede.",
@@ -72,19 +74,23 @@
                     "password": "Senha da página de administração do Deco.",
                     "scan_interval": "Com que frequência o Home Assistant consulta o roteador, em segundos. Redes maiores demoram mais para responder, portanto aumente este valor se as atualizações se sobrepuserem.",
                     "timeout": "Quanto tempo, em segundos, aguardar cada resposta do roteador antes de desistir. Aumente em redes com muitos clientes conectados.",
-                    "link_clients_by_mac": "Cada dispositivo conectado é registrado com seu endereço MAC, para que o Home Assistant o vincule ao dispositivo que outra integração (WiZ, Shelly, ESPHome...) registra para o mesmo hardware. Os clientes passam a depender do Deco principal em vez de ficarem aninhados nele."
+                    "link_clients_by_mac": "Cada dispositivo conectado é registrado com seu endereço MAC, para que o Home Assistant o vincule ao dispositivo que outra integração (WiZ, Shelly, ESPHome...) registra para o mesmo hardware. Os clientes passam a depender do Deco principal em vez de ficarem aninhados nele.",
+                    "app_email": "O TP-Link ID dono da rede mesh, o mesmo do app Deco. Libera as configurações que o roteador só oferece ao app: LEDs, modo eco, agenda do Wi-Fi, otimização de canais, atualizações de firmware, QoS, HomeShield e mais. Deixe em branco para usar só a API web.",
+                    "app_password": "Senha do TP-Link ID."
                 }
             },
             "reauth_confirm": {
                 "title": "Reautenticar com o roteador",
-                "description": "O roteador rejeitou as credenciais salvas. Informe as credenciais atuais para a integração voltar a funcionar.",
+                "description": "O roteador rejeitou as credenciais salvas ou o TP-Link ID. Informe as credenciais atuais para a integração voltar a funcionar.",
                 "data": {
                     "host": "Endereço IP do roteador",
                     "username": "Usuário",
                     "password": "Senha",
                     "scan_interval": "Intervalo de atualização",
                     "timeout": "Tempo limite da requisição",
-                    "link_clients_by_mac": "Vincular clientes aos dispositivos de outras integrações"
+                    "link_clients_by_mac": "Vincular clientes aos dispositivos de outras integrações",
+                    "app_email": "E-mail do TP-Link ID (opcional)",
+                    "app_password": "Senha do TP-Link ID"
                 },
                 "data_description": {
                     "host": "Deve continuar o mesmo. Para alterá-lo, use **Reconfigurar** na página da integração.",
@@ -92,7 +98,9 @@
                     "password": "A senha atual da página de administração do Deco.",
                     "scan_interval": "Com que frequência o Home Assistant consulta o roteador, em segundos. Redes maiores demoram mais para responder, portanto aumente este valor se as atualizações se sobrepuserem.",
                     "timeout": "Quanto tempo, em segundos, aguardar cada resposta do roteador antes de desistir. Aumente em redes com muitos clientes conectados.",
-                    "link_clients_by_mac": "Cada dispositivo conectado é registrado com seu endereço MAC, para que o Home Assistant o vincule ao dispositivo que outra integração (WiZ, Shelly, ESPHome...) registra para o mesmo hardware. Os clientes passam a depender do Deco principal em vez de ficarem aninhados nele."
+                    "link_clients_by_mac": "Cada dispositivo conectado é registrado com seu endereço MAC, para que o Home Assistant o vincule ao dispositivo que outra integração (WiZ, Shelly, ESPHome...) registra para o mesmo hardware. Os clientes passam a depender do Deco principal em vez de ficarem aninhados nele.",
+                    "app_email": "O TP-Link ID dono da rede mesh, o mesmo do app Deco. Libera as configurações que o roteador só oferece ao app: LEDs, modo eco, agenda do Wi-Fi, otimização de canais, atualizações de firmware, QoS, HomeShield e mais. Deixe em branco para usar só a API web.",
+                    "app_password": "Deixe em branco para manter a senha atual."
                 }
             },
             "reconfigure": {
@@ -102,7 +110,9 @@
                     "password": "Senha",
                     "scan_interval": "Intervalo de atualização",
                     "timeout": "Tempo limite da requisição",
-                    "link_clients_by_mac": "Vincular clientes aos dispositivos de outras integrações"
+                    "link_clients_by_mac": "Vincular clientes aos dispositivos de outras integrações",
+                    "app_email": "E-mail do TP-Link ID (opcional)",
+                    "app_password": "Senha do TP-Link ID"
                 },
                 "data_description": {
                     "host": "Endereço IP ou nome de host do Deco principal na sua rede.",
@@ -110,7 +120,9 @@
                     "password": "Deixe em branco para manter a senha atual.",
                     "scan_interval": "Com que frequência o Home Assistant consulta o roteador, em segundos. Redes maiores demoram mais para responder, portanto aumente este valor se as atualizações se sobrepuserem.",
                     "timeout": "Quanto tempo, em segundos, aguardar cada resposta do roteador antes de desistir. Aumente em redes com muitos clientes conectados.",
-                    "link_clients_by_mac": "Cada dispositivo conectado é registrado com seu endereço MAC, para que o Home Assistant o vincule ao dispositivo que outra integração (WiZ, Shelly, ESPHome...) registra para o mesmo hardware. Os clientes passam a depender do Deco principal em vez de ficarem aninhados nele."
+                    "link_clients_by_mac": "Cada dispositivo conectado é registrado com seu endereço MAC, para que o Home Assistant o vincule ao dispositivo que outra integração (WiZ, Shelly, ESPHome...) registra para o mesmo hardware. Os clientes passam a depender do Deco principal em vez de ficarem aninhados nele.",
+                    "app_email": "O TP-Link ID dono da rede mesh, o mesmo do app Deco. Libera as configurações que o roteador só oferece ao app: LEDs, modo eco, agenda do Wi-Fi, otimização de canais, atualizações de firmware, QoS, HomeShield e mais. Deixe em branco para usar só a API web.",
+                    "app_password": "Deixe em branco para manter a senha atual."
                 }
             }
         },
@@ -118,7 +130,9 @@
             "auth": "Usuário ou senha incorretos.",
             "connection": "Não foi possível conectar ao roteador.",
             "refused": "O roteador respondeu com um erro. Confira o usuário e a senha e tente novamente.",
-            "unknown": "Erro desconhecido."
+            "unknown": "Erro desconhecido.",
+            "app_auth": "O roteador recusou o e-mail ou a senha do TP-Link ID. Tentativas demais bloqueiam a conta por um tempo.",
+            "app_connection": "Não foi possível acessar o serviço do app no roteador (porta TCP 20001)."
         },
         "abort": {
             "already_configured": "Este roteador já está configurado.",
@@ -133,6 +147,15 @@
         },
         "update_failed": {
             "message": "Não foi possível atualizar a rede mesh. {error}"
+        },
+        "invalid_app_auth": {
+            "message": "O roteador recusou o TP-Link ID."
+        },
+        "app_update_failed": {
+            "message": "Não foi possível ler as configurações do app Deco. {error}"
+        },
+        "command_failed": {
+            "message": "Não foi possível alterar as configurações do roteador. {error}"
         }
     }
 }
