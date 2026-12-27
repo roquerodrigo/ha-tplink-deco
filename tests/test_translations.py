@@ -63,7 +63,7 @@ def _authored_entity_keys() -> set[tuple[str, str]]:
 
 async def test_entity_translation_keys_and_authored_names_agree(
     hass,
-    loaded_entry,
+    app_entry,
 ):
     """
     Every translation key an entity asks for is authored, and vice versa.

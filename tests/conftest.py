@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from homeassistant.components.lovelace import LOVELACE_DATA
+from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import MockConfigEntry
 
@@ -75,14 +76,32 @@ async def loaded_entry(hass, config_entry) -> MockConfigEntry:
 
 
 @pytest.fixture
-async def app_entry(hass, config_entry) -> MockConfigEntry:
+def set_up_app(hass, config_entry) -> Callable[[], Awaitable[None]]:
+    async def _set_up_app() -> None:
+        hass.config_entries.async_update_entry(
+            config_entry, data={**USER_INPUT, **APP_LOGIN}
+        )
+        assert await hass.config_entries.async_setup(config_entry.entry_id)
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    return _set_up_app
+
+
+@pytest.fixture
+async def app_entry(config_entry, set_up_app) -> MockConfigEntry:
     """Entry with a TP-Link ID, on a router that offers every setting."""
-    hass.config_entries.async_update_entry(
-        config_entry, data={**USER_INPUT, **APP_LOGIN}
-    )
-    assert await hass.config_entries.async_setup(config_entry.entry_id)
-    await hass.async_block_till_done(wait_background_tasks=True)
+    await set_up_app()
     return config_entry
+
+
+@pytest.fixture
+def entity_id(hass) -> Callable[[str, str, str], str | None]:
+    """Find an entity by what existing installations store of it."""
+
+    def _entity_id(domain, mac, key) -> str | None:
+        return er.async_get(hass).async_get_entity_id(domain, DOMAIN, f"{mac}_{key}")
+
+    return _entity_id
 
 
 @pytest.fixture
