@@ -27,6 +27,7 @@ def test_a_node():
             ip="192.0.2.1",
             is_master=True,
             has_internet=True,
+            is_connected=True,
             radio_macs=frozenset({"02:00:00:00:00:A2"}),
             model="X20",
             hardware_version="1.0",
@@ -40,6 +41,7 @@ def test_a_node():
     [
         ({"role": "slave"}, "is_master", False),
         ({"inet_status": "offline"}, "has_internet", False),
+        ({"group_status": "disconnected"}, "is_connected", False),
         ({"custom_nickname": "Attic"}, "name", "Attic"),
         ({"nickname": ""}, "name", None),
     ],

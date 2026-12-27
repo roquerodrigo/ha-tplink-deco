@@ -137,6 +137,7 @@ def _client(prefix: str, mac: str) -> set[tuple[str, str, str]]:
             "connection_type",
         ),
         (f"sensor.{prefix}_interface", f"{mac}_interface", "interface"),
+        (f"sensor.{prefix}_connected_deco", f"{mac}_node", "node"),
     }
 
 

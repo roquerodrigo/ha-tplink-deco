@@ -14,8 +14,14 @@ from ..api import (
     TpLinkDecoApiClientCommunicationError,
     TpLinkDecoApiClientError,
 )
-from ..const import DOMAIN, LOGGER, UNAVAILABLE_GRACE_PERIOD_SECONDS
+from ..const import (
+    CLIENT_NODES_INTERVAL_SECONDS,
+    DOMAIN,
+    LOGGER,
+    UNAVAILABLE_GRACE_PERIOD_SECONDS,
+)
 from ..models import TpLinkDecoClient, TpLinkDecoNode, TpLinkDecoSnapshot
+from .client_nodes import TpLinkDecoClientNodes
 from .last_seen import TpLinkDecoLastSeen
 from .speed_average import TpLinkDecoSpeedAverage
 
@@ -34,7 +40,8 @@ class TpLinkDecoSnapshotCoordinator(DataUpdateCoordinator[TpLinkDecoSnapshot]):
 
     The first refresh skips the performance, so the entry sets up without waiting
     for the three seconds the router takes to sample it. Every later refresh
-    includes it, starting with the one the setup leaves in the background.
+    includes it, starting with the one the setup leaves in the background. The node
+    of each client is skipped and found out on the same ones, now and then.
 
     A failed poll makes the entities unavailable at once, with no grace period:
     a router that stopped answering is itself the news.
@@ -59,7 +66,7 @@ class TpLinkDecoSnapshotCoordinator(DataUpdateCoordinator[TpLinkDecoSnapshot]):
             always_update=False,
         )
         self._client = client
-        self._includes_performance = False
+        self._is_first_refresh = True
         self._clients = TpLinkDecoLastSeen[TpLinkDecoClient](
             UNAVAILABLE_GRACE_PERIOD_SECONDS
         )
@@ -67,12 +74,15 @@ class TpLinkDecoSnapshotCoordinator(DataUpdateCoordinator[TpLinkDecoSnapshot]):
             UNAVAILABLE_GRACE_PERIOD_SECONDS
         )
         self._speeds = TpLinkDecoSpeedAverage()
+        self._client_nodes = TpLinkDecoClientNodes(
+            client, CLIENT_NODES_INTERVAL_SECONDS
+        )
 
     async def _async_update_data(self) -> TpLinkDecoSnapshot:
         """Read the mesh, with what left it a short while ago."""
         try:
             snapshot = await self._client.async_get_snapshot(
-                include_performance=self._includes_performance
+                include_performance=not self._is_first_refresh
             )
         except TpLinkDecoApiClientAuthenticationError as exception:
             raise ConfigEntryAuthFailed(
@@ -92,7 +102,9 @@ class TpLinkDecoSnapshotCoordinator(DataUpdateCoordinator[TpLinkDecoSnapshot]):
                 translation_key="update_failed",
                 translation_placeholders={"error": str(exception)},
             ) from exception
-        self._includes_performance = True
+        if not self._is_first_refresh:
+            await self._client_nodes.async_refresh(snapshot.nodes)
+        self._is_first_refresh = False
         LOGGER.debug(
             "Fetched %d clients and %d nodes, %s performance",
             len(snapshot.clients),
@@ -106,7 +118,7 @@ class TpLinkDecoSnapshotCoordinator(DataUpdateCoordinator[TpLinkDecoSnapshot]):
             if mac in snapshot.clients or mac not in snapshot.nodes
         }
         return TpLinkDecoSnapshot(
-            clients=self._speeds.update(clients),
+            clients=self._speeds.update(self._client_nodes.update(clients)),
             nodes=self._nodes.update(snapshot.nodes),
             performance=snapshot.performance,
         )

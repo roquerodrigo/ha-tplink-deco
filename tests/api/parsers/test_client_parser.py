@@ -1,10 +1,13 @@
 import pytest
 
-from custom_components.tplink_deco.api.parsers import parse_clients
+from custom_components.tplink_deco.api.parsers import (
+    parse_clients,
+    parse_connected_macs,
+)
 from custom_components.tplink_deco.models import TpLinkDecoClient
 
 from ...factories import make_client
-from ...router import PHONE_MAC
+from ...router import PHONE_MAC, PRINTER_MAC
 
 
 def test_a_client():
@@ -53,3 +56,13 @@ def test_nobody(clients):
 def test_a_client_without_an_address_takes_nobody_down():
     clients = parse_clients([make_client(mac=""), make_client(mac=PHONE_MAC)])
     assert list(clients) == [PHONE_MAC]
+
+
+def test_a_node_also_lists_who_is_not_connected():
+    assert parse_connected_macs(
+        [
+            make_client(mac=PHONE_MAC),
+            make_client(mac=PRINTER_MAC, wire_type="unknown"),
+            make_client(mac=""),
+        ]
+    ) == {PHONE_MAC}

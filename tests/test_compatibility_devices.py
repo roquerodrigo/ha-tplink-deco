@@ -29,6 +29,7 @@ CLIENT_KEYS = {
     "interface",
     "ip",
     "mac",
+    "node",
     "tracker",
     "upload",
 }

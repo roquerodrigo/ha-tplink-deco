@@ -25,7 +25,9 @@ Deco's web admin page, so nothing goes through TP-Link's cloud.
   and memory of the main Deco.
 - Add a card to your dashboard that lists every device on the mesh, with no
   extra setup.
-- On the devices page, each device appears under the main Deco.
+- See which Deco each device is connected to, and follow it as it roams.
+- On the devices page, each device appears under the main Deco, or under the one
+  it is connected to when you link devices by MAC address.
 
 ## Requirements
 
@@ -79,8 +81,8 @@ another integration also controls it, a WiZ bulb or a Shelly plug for example,
 turn on **Link clients to other integrations' devices**. The client then
 carries its MAC address and Home Assistant shows the two devices as linked on
 each other's page. Clients are then listed on their own, connected through the
-main Deco, instead of nested under it. Names, areas, labels and entities you
-already had are kept either way.
+Deco they are using, instead of nested under the main one. Names, areas, labels
+and entities you already had are kept either way.
 
 To change any of these later, open the integration and select
 **Reconfigure**. Leave the password empty to keep the current one. Use it also
@@ -99,6 +101,7 @@ Deco, Home Assistant asks you for the new one.
 | Upload Speed    | Sensor         | Upload speed in kbit/s                      |
 | Connection Type | Sensor         | 2.4 GHz, 5 GHz, 6 GHz or Wired              |
 | Interface       | Sensor         | Main, IoT or Multi-Link Operation network   |
+| Connected Deco  | Sensor         | Name of the Deco it is using                |
 | IP Address      | Sensor         | Diagnostic                                  |
 | MAC Address     | Sensor         | Diagnostic                                  |
 
@@ -150,7 +153,9 @@ The card is available in English and Portuguese (Brazil).
 ## How it works
 
 Home Assistant asks the main Deco for the connected devices, the mesh and its
-load at every update interval. Everything stays on your local network.
+load at every update interval. Every 5 minutes it also asks for the devices of
+each Deco, so a device that roams shows its new Deco within that time.
+Everything stays on your local network.
 
 A device that disappears for a moment keeps its last state for up to 10
 minutes. A phone that puts its Wi-Fi to sleep does not show as Away because of

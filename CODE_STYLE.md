@@ -26,7 +26,7 @@ run `uv run ruff format --check .`, `uv run ruff check .` and
   |---|---|
   | `api/` | `client.py`, `error_translation.py` (library errors to ours), `parsers/` (what the library returns to model) and `exceptions/` |
   | `card/` | the registration of the Lovelace card, whose files stay in `www/` |
-  | `coordinators/` | the coordinator, `last_seen.py` (who left a moment ago) and `speed_average.py` |
+  | `coordinators/` | the coordinator, `last_seen.py` (who left a moment ago), `speed_average.py` and `client_nodes.py` (the node of each client) |
   | `devices/` | everything that reads or writes the device registry |
   | `entities/` | the base entities of a client and of a node, and `entity_adder.py`, which creates the entities of every platform |
   | `flows/` | the form schema of the router |

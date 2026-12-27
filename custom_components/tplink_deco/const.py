@@ -26,6 +26,8 @@ DEFAULT_LINK_CLIENTS_BY_MAC = False
 # How long a client or node the router stopped listing keeps its last state.
 UNAVAILABLE_GRACE_PERIOD_SECONDS = 600
 SPEED_EMA_ALPHA = 0.4
+# Finding the node of the clients takes one request per node.
+CLIENT_NODES_INTERVAL_SECONDS = 300
 
 CONNECTION_TYPES: tuple[str, ...] = ("band2_4", "band5", "band6", "wired")
 INTERFACES: tuple[str, ...] = ("iot", "mlo", "main")
