@@ -15,3 +15,4 @@ class TpLinkDecoClient:
     upload_kbps: int
     connection_type: str | None
     interface: str | None
+    can_roam: bool

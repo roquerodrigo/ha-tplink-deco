@@ -78,6 +78,12 @@
             },
             "node_clients": {
                 "name": "Clientes conectados"
+            },
+            "deco": {
+                "name": "Deco"
+            },
+            "signal": {
+                "name": "Sinal"
             }
         },
         "switch": {
@@ -137,6 +143,9 @@
             },
             "iot_network": {
                 "name": "Rede IoT"
+            },
+            "client_mesh": {
+                "name": "Roaming mesh"
             }
         },
         "select": {
@@ -159,6 +168,12 @@
                     "auto": "Automática",
                     "horizontal": "Mesmo andar",
                     "vertical": "Entre andares"
+                }
+            },
+            "preferred_deco": {
+                "name": "Deco preferido",
+                "state": {
+                    "auto": "Automático"
                 }
             }
         },

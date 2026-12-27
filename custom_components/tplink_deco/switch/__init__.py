@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 from homeassistant.const import Platform
 
 from ..entities import TpLinkDecoEntityAdder
+from .client_mesh import TpLinkDecoClientMeshSwitch
 from .deco_antivirus import TpLinkDecoDecoAntivirusSwitch
 from .deco_auto_update import TpLinkDecoDecoAutoUpdateSwitch
 from .deco_beamforming import TpLinkDecoDecoBeamformingSwitch
@@ -39,11 +40,12 @@ async def async_setup_entry(
     entry: TpLinkDecoConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up the switches of the settings the model offers."""
+    """Set up the switches of the clients and of the settings the model offers."""
     TpLinkDecoEntityAdder(
         entry,
         Platform.SWITCH,
         async_add_entities,
+        client_app_entities=(TpLinkDecoClientMeshSwitch,),
         setting_entities=(
             TpLinkDecoDecoLedSwitch,
             TpLinkDecoDecoLedNightModeSwitch,

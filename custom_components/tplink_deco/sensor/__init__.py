@@ -6,10 +6,12 @@ from homeassistant.const import Platform
 
 from ..entities import TpLinkDecoEntityAdder
 from .client_connection_type import TpLinkDecoClientConnectionTypeSensor
+from .client_deco import TpLinkDecoClientDecoSensor
 from .client_download import TpLinkDecoClientDownloadSensor
 from .client_interface import TpLinkDecoClientInterfaceSensor
 from .client_ip import TpLinkDecoClientIpSensor
 from .client_mac import TpLinkDecoClientMacSensor
+from .client_signal import TpLinkDecoClientSignalSensor
 from .client_upload import TpLinkDecoClientUploadSensor
 from .deco_channel_2g import TpLinkDecoDecoChannel2gSensor
 from .deco_channel_5g import TpLinkDecoDecoChannel5gSensor
@@ -59,6 +61,10 @@ async def async_setup_entry(
             TpLinkDecoDecoClientsSensor,
             TpLinkDecoDecoDownloadSensor,
             TpLinkDecoDecoUploadSensor,
+        ),
+        client_app_entities=(
+            TpLinkDecoClientDecoSensor,
+            TpLinkDecoClientSignalSensor,
         ),
         node_app_entities=(TpLinkDecoDecoNodeClientsSensor,),
         setting_entities=(

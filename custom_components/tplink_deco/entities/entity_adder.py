@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
     from ..models import TpLinkDecoConfigEntry, TpLinkDecoSnapshot
+    from .client_app_entity import TpLinkDecoClientAppEntity
     from .client_entity import TpLinkDecoClientEntity
     from .deco_app_entity import TpLinkDecoDecoAppEntity
     from .deco_entity import TpLinkDecoDecoEntity
@@ -48,6 +49,7 @@ class TpLinkDecoEntityAdder:
         client_entities: tuple[type[TpLinkDecoClientEntity], ...] = (),
         node_entities: tuple[type[TpLinkDecoDecoEntity], ...] = (),
         master_entities: tuple[type[TpLinkDecoDecoEntity], ...] = (),
+        client_app_entities: tuple[type[TpLinkDecoClientAppEntity], ...] = (),
         node_app_entities: tuple[type[TpLinkDecoDecoAppEntity], ...] = (),
         setting_entities: tuple[type[TpLinkDecoSettingEntity], ...] = (),
     ) -> None:
@@ -60,6 +62,7 @@ class TpLinkDecoEntityAdder:
         self._client_entities = client_entities
         self._node_entities = node_entities
         self._master_entities = master_entities
+        self._client_app_entities = client_app_entities
         self._node_app_entities = node_app_entities
         self._setting_entities = setting_entities
         self._registry = er.async_get(self._coordinator.hass)
@@ -119,6 +122,9 @@ class TpLinkDecoEntityAdder:
             if client.is_online or self._has_device(mac):
                 for client_class in self._client_entities:
                     yield client_class(self._coordinator, mac)
+                if self._app_coordinator is not None:
+                    for app_class in self._client_app_entities:
+                        yield app_class(self._coordinator, self._app_coordinator, mac)
 
     def _build_settings(self, mac: str) -> Iterator[TpLinkDecoSettingEntity]:
         """Return the settings the model offers, none without a TP-Link ID."""
