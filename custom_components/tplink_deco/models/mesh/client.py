@@ -15,3 +15,4 @@ class TpLinkDecoClient:
     upload_kbps: int
     connection_type: str | None
     interface: str | None
+    node_mac: str | None = None

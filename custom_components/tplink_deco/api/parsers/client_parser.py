@@ -10,6 +10,9 @@ if TYPE_CHECKING:
 
     from tplink_deco_api import ClientDevice
 
+# The wire type of the clients that every node lists although none has them.
+_NOT_CONNECTED = "unknown"
+
 
 def parse_clients(clients: Iterable[ClientDevice]) -> Mapping[str, TpLinkDecoClient]:
     """Return the clients by MAC address, without the ones that have none."""
@@ -20,6 +23,20 @@ def parse_clients(clients: Iterable[ClientDevice]) -> Mapping[str, TpLinkDecoCli
         else:
             LOGGER.debug("Skipping a client without a MAC address")
     return parsed
+
+
+def parse_connected_macs(clients: Iterable[ClientDevice]) -> frozenset[str]:
+    """
+    Return the MAC addresses of the clients connected to one node.
+
+    The list of a node also has every client the router knows and that is not
+    connected, the same ones for all nodes.
+    """
+    return frozenset(
+        client.mac
+        for client in clients
+        if client.mac and client.wire_type != _NOT_CONNECTED
+    )
 
 
 def _parse_client(client: ClientDevice) -> TpLinkDecoClient:

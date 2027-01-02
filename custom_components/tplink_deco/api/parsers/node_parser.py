@@ -12,6 +12,7 @@ if TYPE_CHECKING:
 
 _MASTER_ROLE = "master"
 _INTERNET_CONNECTED = "online"
+_LEFT_THE_MESH = "disconnected"
 
 
 def parse_nodes(nodes: Iterable[Device]) -> Mapping[str, TpLinkDecoNode]:
@@ -39,6 +40,7 @@ def _parse_node(node: Device) -> TpLinkDecoNode:
         ip=node.device_ip,
         is_master=node.role == _MASTER_ROLE,
         has_internet=node.inet_status == _INTERNET_CONNECTED,
+        is_connected=node.group_status != _LEFT_THE_MESH,
         radio_macs=frozenset(filter(None, (node.bssid_2g, node.bssid_5g))),
         model=node.device_model,
         hardware_version=node.hardware_ver,

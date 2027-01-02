@@ -31,6 +31,8 @@ async def test_setup_signs_in_once(router, loaded_entry):
         "get_client_list",
         "get_device_list",
         "get_performance",
+        "clients of 02-00-00-00-00-A0",
+        "clients of 02-00-00-00-00-B0",
     ]
 
 

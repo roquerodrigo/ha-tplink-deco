@@ -302,3 +302,35 @@ async def test_a_closed_client_never_signs_in_again(hass, client, router):
     with pytest.raises(TpLinkDecoApiClientError, match="closed"):
         await client.async_get_snapshot()
     assert router.logins == 1
+
+
+async def test_the_clients_of_a_node_are_read_over_the_same_session(client, router):
+    router.attached = {PHONE_MAC: SATELLITE_MAC}
+    await client.async_get_snapshot()
+    assert await client.async_get_connected_macs(SATELLITE_MAC) == {PHONE_MAC}
+    assert await client.async_get_connected_macs(MASTER_MAC) == set()
+    assert router.logins == 1
+
+
+@pytest.mark.parametrize("failure", FAILURES)
+async def test_a_node_that_fails_costs_no_login(client, router, failure):
+    await client.async_get_snapshot()
+    router.failures["clients of 02-00-00-00-00-B0"] = failure
+    for _ in range(3):
+        with pytest.raises(TpLinkDecoApiClientError) as raised:
+            await client.async_get_connected_macs(SATELLITE_MAC)
+        await client.async_get_snapshot()
+    assert router.logins == 1
+    assert TOKEN not in "".join(traceback.format_exception(raised.value))
+
+
+async def test_the_clients_of_a_node_never_sign_in(client, router):
+    with pytest.raises(TpLinkDecoApiClientError, match="no session"):
+        await client.async_get_connected_macs(MASTER_MAC)
+    await client.async_get_snapshot()
+    router.end_session()
+    with pytest.raises(TpLinkDecoApiClientError):
+        await client.async_get_connected_macs(MASTER_MAC)
+    assert router.logins == 1
+    await client.async_get_snapshot()
+    assert router.logins == 2

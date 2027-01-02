@@ -21,6 +21,9 @@
             "upload": {
                 "name": "Velocidade de Upload"
             },
+            "node": {
+                "name": "Deco conectado"
+            },
             "interface": {
                 "name": "Rede",
                 "state": {
@@ -72,7 +75,7 @@
                     "password": "Senha da página de administração do Deco.",
                     "scan_interval": "Com que frequência o Home Assistant consulta o roteador, em segundos. Redes maiores demoram mais para responder, portanto aumente este valor se as atualizações se sobrepuserem.",
                     "timeout": "Quanto tempo, em segundos, aguardar cada resposta do roteador antes de desistir. Aumente em redes com muitos clientes conectados.",
-                    "link_clients_by_mac": "Cada dispositivo conectado é registrado com seu endereço MAC, para que o Home Assistant o vincule ao dispositivo que outra integração (WiZ, Shelly, ESPHome...) registra para o mesmo hardware. Os clientes passam a depender do Deco principal em vez de ficarem aninhados nele."
+                    "link_clients_by_mac": "Cada dispositivo conectado é registrado com seu endereço MAC, para que o Home Assistant o vincule ao dispositivo que outra integração (WiZ, Shelly, ESPHome...) registra para o mesmo hardware. Os clientes passam a depender do Deco em que estão conectados em vez de ficarem aninhados no principal."
                 }
             },
             "reauth_confirm": {
@@ -92,7 +95,7 @@
                     "password": "A senha atual da página de administração do Deco.",
                     "scan_interval": "Com que frequência o Home Assistant consulta o roteador, em segundos. Redes maiores demoram mais para responder, portanto aumente este valor se as atualizações se sobrepuserem.",
                     "timeout": "Quanto tempo, em segundos, aguardar cada resposta do roteador antes de desistir. Aumente em redes com muitos clientes conectados.",
-                    "link_clients_by_mac": "Cada dispositivo conectado é registrado com seu endereço MAC, para que o Home Assistant o vincule ao dispositivo que outra integração (WiZ, Shelly, ESPHome...) registra para o mesmo hardware. Os clientes passam a depender do Deco principal em vez de ficarem aninhados nele."
+                    "link_clients_by_mac": "Cada dispositivo conectado é registrado com seu endereço MAC, para que o Home Assistant o vincule ao dispositivo que outra integração (WiZ, Shelly, ESPHome...) registra para o mesmo hardware. Os clientes passam a depender do Deco em que estão conectados em vez de ficarem aninhados no principal."
                 }
             },
             "reconfigure": {
@@ -110,7 +113,7 @@
                     "password": "Deixe em branco para manter a senha atual.",
                     "scan_interval": "Com que frequência o Home Assistant consulta o roteador, em segundos. Redes maiores demoram mais para responder, portanto aumente este valor se as atualizações se sobrepuserem.",
                     "timeout": "Quanto tempo, em segundos, aguardar cada resposta do roteador antes de desistir. Aumente em redes com muitos clientes conectados.",
-                    "link_clients_by_mac": "Cada dispositivo conectado é registrado com seu endereço MAC, para que o Home Assistant o vincule ao dispositivo que outra integração (WiZ, Shelly, ESPHome...) registra para o mesmo hardware. Os clientes passam a depender do Deco principal em vez de ficarem aninhados nele."
+                    "link_clients_by_mac": "Cada dispositivo conectado é registrado com seu endereço MAC, para que o Home Assistant o vincule ao dispositivo que outra integração (WiZ, Shelly, ESPHome...) registra para o mesmo hardware. Os clientes passam a depender do Deco em que estão conectados em vez de ficarem aninhados no principal."
                 }
             }
         },

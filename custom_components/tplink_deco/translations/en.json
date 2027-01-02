@@ -21,6 +21,9 @@
             "upload": {
                 "name": "Upload Speed"
             },
+            "node": {
+                "name": "Connected Deco"
+            },
             "interface": {
                 "name": "Interface",
                 "state": {
@@ -72,7 +75,7 @@
                     "password": "Password of the web admin page of the Deco.",
                     "scan_interval": "How often Home Assistant polls the router, in seconds. Larger networks take longer to answer, so raise this value if updates overlap with each other.",
                     "timeout": "How long, in seconds, to wait for each router response before giving up. Raise it on networks with many connected clients.",
-                    "link_clients_by_mac": "Each connected device is registered with its MAC address, so Home Assistant links it to the device another integration (WiZ, Shelly, ESPHome...) registers for the same hardware. Clients then hang from the main Deco instead of being nested under it."
+                    "link_clients_by_mac": "Each connected device is registered with its MAC address, so Home Assistant links it to the device another integration (WiZ, Shelly, ESPHome...) registers for the same hardware. Clients then hang from the Deco they are connected to instead of being nested under the main one."
                 }
             },
             "reauth_confirm": {
@@ -92,7 +95,7 @@
                     "password": "The current password of the web admin page of the Deco.",
                     "scan_interval": "How often Home Assistant polls the router, in seconds. Larger networks take longer to answer, so raise this value if updates overlap with each other.",
                     "timeout": "How long, in seconds, to wait for each router response before giving up. Raise it on networks with many connected clients.",
-                    "link_clients_by_mac": "Each connected device is registered with its MAC address, so Home Assistant links it to the device another integration (WiZ, Shelly, ESPHome...) registers for the same hardware. Clients then hang from the main Deco instead of being nested under it."
+                    "link_clients_by_mac": "Each connected device is registered with its MAC address, so Home Assistant links it to the device another integration (WiZ, Shelly, ESPHome...) registers for the same hardware. Clients then hang from the Deco they are connected to instead of being nested under the main one."
                 }
             },
             "reconfigure": {
@@ -110,7 +113,7 @@
                     "password": "Leave blank to keep the current password.",
                     "scan_interval": "How often Home Assistant polls the router, in seconds. Larger networks take longer to answer, so raise this value if updates overlap with each other.",
                     "timeout": "How long, in seconds, to wait for each router response before giving up. Raise it on networks with many connected clients.",
-                    "link_clients_by_mac": "Each connected device is registered with its MAC address, so Home Assistant links it to the device another integration (WiZ, Shelly, ESPHome...) registers for the same hardware. Clients then hang from the main Deco instead of being nested under it."
+                    "link_clients_by_mac": "Each connected device is registered with its MAC address, so Home Assistant links it to the device another integration (WiZ, Shelly, ESPHome...) registers for the same hardware. Clients then hang from the Deco they are connected to instead of being nested under the main one."
                 }
             }
         },

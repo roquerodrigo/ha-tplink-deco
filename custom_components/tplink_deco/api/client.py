@@ -15,9 +15,16 @@ from ..const import LOGGER
 from ..models import TpLinkDecoSnapshot
 from .error_translation import translate_error
 from .exceptions import TpLinkDecoApiClientError
-from .parsers import parse_clients, parse_nodes, parse_performance
+from .parsers import (
+    parse_clients,
+    parse_connected_macs,
+    parse_nodes,
+    parse_performance,
+)
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from homeassistant.core import HomeAssistant
 
     from ..models import TpLinkDecoPerformance
@@ -64,15 +71,18 @@ class TpLinkDecoApiClient:
         ``include_performance=False`` is for who cannot wait. The performance is
         never read together with the rest: the router would measure the load of
         answering it.
-
-        A cancelled caller leaves at once, but its job does not. So the lock is
-        released by the job, and nobody else talks to the router until then.
         """
-        await self._lock.acquire()
-        job = self._hass.async_add_executor_job(self._get_snapshot, include_performance)
-        job.add_done_callback(self._async_finish)
-        await asyncio.wait({job})
-        return job.result()
+        return await self._async_run(lambda: self._get_snapshot(include_performance))
+
+    async def async_get_connected_macs(self, node_mac: str) -> frozenset[str]:
+        """
+        Read the MAC addresses of the clients connected to one node.
+
+        It is meant for right after a snapshot and never signs in. The session is
+        kept whatever the error is: one that ended here is rejected on the next
+        snapshot, which signs in once.
+        """
+        return await self._async_run(lambda: self._get_connected_macs(node_mac))
 
     async def async_close(self) -> None:
         """
@@ -85,16 +95,46 @@ class TpLinkDecoApiClient:
         async with self._lock:
             self._session = None
 
-    def _async_finish(self, job: asyncio.Future[TpLinkDecoSnapshot]) -> None:
-        """Let the next snapshot run."""
+    async def _async_run[Result](self, read: Callable[[], Result]) -> Result:
+        """
+        Run one job in the executor, once nobody else talks to the router.
+
+        A cancelled caller leaves at once, but its job does not. So the lock is
+        released by the job, and nobody else talks to the router until then.
+        """
+        await self._lock.acquire()
+        job = self._hass.async_add_executor_job(read)
+        job.add_done_callback(self._async_finish)
+        await asyncio.wait({job})
+        return job.result()
+
+    def _async_finish[Result](self, job: asyncio.Future[Result]) -> None:
+        """Let the next job run."""
         self._lock.release()
         if not job.cancelled():
             # Nobody else reads the error of a job whose caller was cancelled.
             job.exception()
 
+    def _get_connected_macs(self, node_mac: str) -> frozenset[str]:
+        """
+        Read the clients of one node over the open session.
+
+        The router knows a node by its MAC address with hyphens, as it writes it.
+        The library gives it with colons, which match no node.
+        """
+        if self._session is None:
+            msg = "Failed to query the router: no session is open"
+            raise TpLinkDecoApiClientError(msg)
+        try:
+            return parse_connected_macs(
+                self._session.get_client_list(node_mac.replace(":", "-"))
+            )
+        except (DecoError, OSError, ValueError) as exception:
+            raise translate_error(exception, self._timeout) from None
+
     def _get_snapshot(
         self,
-        include_performance: bool,  # noqa: FBT001 -- the executor takes no keywords
+        include_performance: bool,  # noqa: FBT001 -- there is a single caller
     ) -> TpLinkDecoSnapshot:
         """Read a snapshot over the open session, signing in when there is none."""
         try:

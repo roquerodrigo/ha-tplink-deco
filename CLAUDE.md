@@ -72,6 +72,14 @@ The router keeps **one session per account**: a login costs a handshake, signs t
 
 The router samples its CPU for about three seconds before answering. The first refresh skips it, and `async_setup_entry` leaves a full refresh running in the background, so CPU and memory are unavailable until it lands. Never read it concurrently with the other calls: the router then measures the load of serving them, and the CPU sensor roughly doubles. When the router does not give it, only those two sensors are unavailable.
 
+### The node of a client
+
+The list of all clients does not say which node each one uses: `access_host` is the same for everyone on some models. `coordinators/client_nodes.py` asks each node for its own list, one request per node, every `CLIENT_NODES_INTERVAL_SECONDS`, right after a snapshot and over its session.
+
+- The router wants the MAC address of the node **with hyphens**, as it writes it. The library gives it with colons, which match no node.
+- Every node also lists all the clients that are not connected, with an `unknown` wire type. They are dropped, or an offline client would be on every node.
+- These reads **never sign in** and never fail a poll. What a node does not answer keeps the last node known.
+
 ### Who left a moment ago
 
 A client or node missing from an answer stays in the snapshot with its last state for `UNAVAILABLE_GRACE_PERIOD_SECONDS`, because a phone that puts its Wi-Fi to sleep leaves the list. The coordinator is the only place that knows about it. An outage of the router itself has no grace period: every entity becomes unavailable on the first failed poll.
@@ -87,10 +95,10 @@ A client or node missing from an answer stays in the snapshot with its last stat
 
 - **Clients are child devices** (`ChildDeviceInfo`) of the main node by default, so they have no `connections`. `async_get_device_by_identifier` only finds main devices; use `find_device`.
 - **The registry refuses to move a child** to another parent, so a client keeps the parent it has when the mesh elects another main node. `devices/client_device_info.py` is the only place that chooses the node of a client.
-- With `link_clients_by_mac` on, clients are **main devices** that carry their MAC address in `connections` and hang from the main node through `via_device_id`, so Home Assistant links them to the devices of other integrations. The registry converts a main device into a child but not back, so `TpLinkDecoClientMacLinking` removes and recreates each nested client before the platforms start. The registry restores its id, name, area, labels and disabled state. Turning the option off needs nothing.
+- With `link_clients_by_mac` on, clients are **main devices** that carry their MAC address in `connections` and hang from the node they are connected to through `via_device_id`, so Home Assistant links them to the devices of other integrations. `TpLinkDecoDeviceRegistrySync` moves them when they roam. Until their node is known they stay where the registry has them, or go to the main node. The registry converts a main device into a child but not back, so `TpLinkDecoClientMacLinking` removes and recreates each nested client before the platforms start. The registry restores its id, name, area, labels and disabled state. Turning the option off needs nothing.
 - The conversion into a child is refused in the run that registered the main device: a client first seen while no main node was listed is nested on the next start.
 - **A client that joins the mesh** still holds the identifier as a child device, which a main device cannot share, so `register_node` removes the child first. It runs in the setup and in the listener registered before the platforms, whose entities need the device of a new node.
-- Home Assistant reads `device_info` only when an entity is added, so `TpLinkDecoDeviceRegistrySync` pushes later names and versions to the registry.
+- Home Assistant reads `device_info` only when an entity is added, so `TpLinkDecoDeviceRegistrySync` pushes later names, versions and nodes to the registry.
 
 ### Entities that come back
 

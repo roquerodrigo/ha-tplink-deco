@@ -18,7 +18,16 @@ if TYPE_CHECKING:
     )
 
 TO_REDACT: frozenset[str] = frozenset(
-    {CONF_HOST, CONF_PASSWORD, CONF_USERNAME, "ip", "mac", "name", "radio_macs"}
+    {
+        CONF_HOST,
+        CONF_PASSWORD,
+        CONF_USERNAME,
+        "ip",
+        "mac",
+        "name",
+        "node_mac",
+        "radio_macs",
+    }
 )
 
 

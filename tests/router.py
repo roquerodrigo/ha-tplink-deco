@@ -3,6 +3,7 @@
 import json
 import threading
 from contextlib import contextmanager
+from dataclasses import replace
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 from urllib.error import HTTPError, URLError
@@ -118,6 +119,8 @@ class FakeRouter:
                 inet_status="offline",
             ),
         ]
+        # Where each client is; an online one that is not here is on the main node.
+        self.attached: dict[str, str] = {}
         self.performance = Performance(cpu_usage=0.42, mem_usage=0.65)
         self.failures: dict[str, Failure] = {}
         self.rejection: Failure = http_status(403)
@@ -152,6 +155,17 @@ class FakeRouter:
         finally:
             self._open_reads -= 1
 
+    def clients_of(self, node: str) -> list[ClientDevice]:
+        """List a node as the router does, with everyone who is not connected."""
+        assert "-" in node
+        mac = node.replace("-", ":")
+        master = next((n.mac for n in self.nodes if n.role == "master"), None)
+        return [
+            client if client.online else replace(client, wire_type="unknown")
+            for client in self.clients
+            if not client.online or mac == self.attached.get(client.mac, master)
+        ]
+
     def end_session(self) -> None:
         """Somebody else signed in with the same account."""
         self.current_token = None
@@ -184,8 +198,10 @@ class FakeSession:
         self._token = f"{TOKEN}-{self._router.logins}"
         self._router.current_token = self._token
 
-    def get_client_list(self) -> list[ClientDevice]:
-        return self._read("get_client_list", list(self._router.clients))
+    def get_client_list(self, deco_mac: str = "default") -> list[ClientDevice]:
+        if deco_mac == "default":
+            return self._read("get_client_list", list(self._router.clients))
+        return self._read(f"clients of {deco_mac}", self._router.clients_of(deco_mac))
 
     def get_device_list(self) -> list[Device]:
         return self._read("get_device_list", list(self._router.nodes))
