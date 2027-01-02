@@ -42,7 +42,8 @@ async def test_unload_leaves_nobody_listening(hass, loaded_entry):
 
 
 @pytest.mark.parametrize("platform", PLATFORMS)
-def test_the_platforms_only_read(platform):
+def test_home_assistant_does_not_queue_the_entities(platform):
+    """They only read, or run commands the client already runs one by one."""
     module = importlib.import_module(f"custom_components.{DOMAIN}.{platform}")
     assert module.PARALLEL_UPDATES == 0
 

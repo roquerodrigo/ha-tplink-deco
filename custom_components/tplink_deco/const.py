@@ -23,6 +23,10 @@ MAX_TIMEOUT_SECONDS = 120
 CONF_LINK_CLIENTS_BY_MAC = "link_clients_by_mac"
 DEFAULT_LINK_CLIENTS_BY_MAC = False
 
+CONF_APP_EMAIL = "app_email"
+CONF_APP_PASSWORD = "app_password"  # noqa: S105 -- the name of the field
+APP_SCAN_INTERVAL_SECONDS = 300
+
 # How long a client or node the router stopped listing keeps its last state.
 UNAVAILABLE_GRACE_PERIOD_SECONDS = 600
 SPEED_EMA_ALPHA = 0.4

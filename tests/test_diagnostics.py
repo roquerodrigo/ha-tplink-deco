@@ -4,6 +4,7 @@ from custom_components.tplink_deco.diagnostics import (
     async_get_config_entry_diagnostics,
 )
 
+from .app_router import APP_EMAIL, APP_PASSWORD
 from .conftest import USER_INPUT
 from .router import TOKEN, http_status
 
@@ -60,3 +61,9 @@ async def test_diagnostics_of_an_entry_that_failed_to_load(hass, router, config_
     await hass.config_entries.async_setup(config_entry.entry_id)
     diagnostics = await async_get_config_entry_diagnostics(hass, config_entry)
     assert diagnostics["mesh"] is None
+
+
+async def test_diagnostics_hide_the_tplink_id(hass, app_entry):
+    dump = json.dumps(await async_get_config_entry_diagnostics(hass, app_entry))
+    assert APP_EMAIL not in dump
+    assert APP_PASSWORD not in dump

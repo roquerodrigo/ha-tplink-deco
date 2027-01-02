@@ -68,6 +68,16 @@ The router keeps **one session per account**: a login costs a handshake, signs t
 - An `asyncio.Lock` lets one snapshot run at a time, so who waits holds no thread. **The lock is released by the job, not by the caller**: cancelling a call that runs in the executor does not stop its thread.
 - `async_close` waits for the snapshot in flight, which a reload would otherwise overlap: the old client would find its session rejected, sign in again and end the session of the new one. Home Assistant waits 10 s for it; past that the closed client still never signs in, not even in a job that was waiting for a thread.
 
+### Protocol of the app
+
+With a TP-Link ID in the entry, `TpLinkDecoAppApiClient` reads and changes what the router only offers to the Deco app, over TMP (SSH, TCP port 20001). It is **another connection with another account**, so it never touches the session above and `tests/app_router.py` stands in for it.
+
+- Each poll or command opens a session and closes it, because the router drops an idle one within seconds. A lock keeps them one at a time.
+- **Several wrong passwords lock the TP-Link ID for a while.** The form only tries it once the router accepted the web credentials, and a stored password is never reused for another e-mail.
+- A setting the model does not offer answers with an `ApiError` and is `None` in `TpLinkDecoAppSnapshot`, which holds the frozen models of the library. Its entity is not created until a poll brings it (`is_offered`).
+- `reconfigure` does not test the web credentials again when they are the ones in use: that login would end the session of the entry.
+- `TpLinkDecoClientNamePush` sends the router the name the user gives to the device of a client. The other direction is `TpLinkDecoDeviceRegistrySync`.
+
 ### Performance
 
 The router samples its CPU for about three seconds before answering. The first refresh skips it, and `async_setup_entry` leaves a full refresh running in the background, so CPU and memory are unavailable until it lands. Never read it concurrently with the other calls: the router then measures the load of serving them, and the CPU sensor roughly doubles. When the router does not give it, only those two sensors are unavailable.

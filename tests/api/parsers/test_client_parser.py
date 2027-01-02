@@ -19,6 +19,7 @@ def test_a_client():
                 connection_type="band6",
                 interface="mlo",
                 online=False,
+                client_mesh=True,
             )
         ]
     )
@@ -32,6 +33,7 @@ def test_a_client():
             upload_kbps=100,
             connection_type="band6",
             interface="mlo",
+            can_roam=True,
         )
     }
 

@@ -16,3 +16,5 @@ class TpLinkDecoConfigData(TypedDict):
     scan_interval: NotRequired[int]
     timeout: NotRequired[int]
     link_clients_by_mac: NotRequired[bool]
+    app_email: NotRequired[str]
+    app_password: NotRequired[str]

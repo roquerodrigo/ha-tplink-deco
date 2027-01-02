@@ -24,18 +24,18 @@ run `uv run ruff format --check .`, `uv run ruff check .` and
 
   | Package | Holds |
   |---|---|
-  | `api/` | `client.py`, `error_translation.py` (library errors to ours), `parsers/` (what the library returns to model) and `exceptions/` |
+  | `api/` | `client.py` (the web admin page), `app_client.py` (the protocol of the app), `error_translation.py` (library errors to ours), `parsers/` (what the library returns to model) and `exceptions/` |
   | `card/` | the registration of the Lovelace card, whose files stay in `www/` |
-  | `coordinators/` | the coordinator, `last_seen.py` (who left a moment ago) and `speed_average.py` |
+  | `coordinators/` | the coordinators of the mesh and of the app, `last_seen.py` (who left a moment ago) and `speed_average.py` |
   | `devices/` | everything that reads or writes the device registry |
-  | `entities/` | the base entities of a client and of a node, and `entity_adder.py`, which creates the entities of every platform |
+  | `entities/` | the base entities of a client, of a node and of a setting of the mesh, and `entity_adder.py`, which creates the entities of every platform |
   | `flows/` | the form schema of the router |
   | `migrations/` | one file per change of what the config entry stores |
-  | `models/` | the data types, grouped by subject (`config/`, `diagnostics/`, `mesh/`) |
-  | `binary_sensor/`, `device_tracker/`, `sensor/` | one entity per file, and `__init__.py` with `PARALLEL_UPDATES` and `async_setup_entry` |
+  | `models/` | the data types, grouped by subject (`app/`, `config/`, `diagnostics/`, `mesh/`) |
+  | `binary_sensor/`, `button/`, `device_tracker/`, `select/`, `sensor/`, `switch/`, `update/` | one entity per file, and `__init__.py` with `PARALLEL_UPDATES` and `async_setup_entry` |
 
 - In the platforms, `client_*.py` holds the entities of the connected clients and
-  `deco_*.py` those of the nodes of the mesh.
+  `deco_*.py` those of the nodes of the mesh and of its settings.
 - **One top-level class per file, with no exceptions**: entities, models,
   TypedDicts, enums and exceptions. A platform is a package even with a single
   entity.
@@ -202,7 +202,9 @@ with a one-line comment explaining the deliberate narrowing — see
 - Use `await coordinator.async_config_entry_first_refresh()` during
   `async_setup_entry` (not `async_refresh()`): a failed first refresh raises
   `ConfigEntryNotReady` and Home Assistant retries on its own. Entities exist
-  only after it, so they read `coordinator.data` without a guard.
+  only after it, so they read `coordinator.data` without a guard. The app
+  coordinator is the exception: the mesh works without it, so it starts with an
+  empty snapshot and refreshes in the background.
 - Pass `always_update=False` to the coordinator: a frozen dataclass compares by
   value, so HA skips listener callbacks and state writes when the data
   hasn't changed.
@@ -214,7 +216,8 @@ with a one-line comment explaining the deliberate narrowing — see
   - Any other `TpLinkDecoApiClientError` → `UpdateFailed`.
 - Do not log a failure that is raised: Home Assistant logs it once when the router
   is lost and once when it is back.
-- Platforms declare `PARALLEL_UPDATES = 0`, since they only read.
+- Platforms declare `PARALLEL_UPDATES = 0`, since they only read or run commands
+  that `TpLinkDecoAppApiClient` already runs one at a time.
 
 ## Config / diagnostics
 

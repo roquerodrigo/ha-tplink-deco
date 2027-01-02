@@ -1,5 +1,6 @@
 """Models for tplink_deco."""
 
+from .app import TpLinkDecoAppSnapshot
 from .config import TpLinkDecoConfigData
 from .diagnostics import (
     TpLinkDecoDiagnosticsEntry,
@@ -17,6 +18,7 @@ from .runtime_data import TpLinkDecoConfigEntry, TpLinkDecoData
 
 __all__ = [
     "JsonObject",
+    "TpLinkDecoAppSnapshot",
     "TpLinkDecoClient",
     "TpLinkDecoConfigData",
     "TpLinkDecoConfigEntry",

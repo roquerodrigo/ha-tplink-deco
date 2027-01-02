@@ -32,6 +32,7 @@ def _parse_client(client: ClientDevice) -> TpLinkDecoClient:
         upload_kbps=client.up_speed,
         connection_type=_known(client.connection_type, CONNECTION_TYPES),
         interface=_known(client.interface, INTERFACES),
+        can_roam=client.client_mesh,
     )
 
 
